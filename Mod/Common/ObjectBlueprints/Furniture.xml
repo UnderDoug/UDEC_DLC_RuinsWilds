@@ -10,7 +10,9 @@
        
    -->
   <object Name="UDEC NearbyVillageSign" Inherits="Sign">
-    
+    <part Name="Render" DisplayName="road marker" />
+    <part Name="Description" Short="road to =village.name=, head =direction=" />
+    <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   
   <!-- 

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <origins Encoding="utf-8">
-
   <origin Name="Wilds_UDEC_Ruins">
     <displayName>ruins wilds</displayName>
     <title>{{Y|ruins}}&#xA;wilds</title>
@@ -30,6 +29,7 @@
       <effect>UD_VeryLost</effect>
       <description>Start =effect.name=. You can't fast travel and {{Y|must}} ask for directions.</description>
     </module>
+    <module Name="UD_SignpostRoadToVillage" />
     <grid>
       <entry Key="00" Tile="Terrain/tile_jungle2c.png" Foreground="g" Detail="G" />
       <entry Key="10" Tile="Terrain/tile_jungle3a.png" Foreground="g" Detail="G" />
