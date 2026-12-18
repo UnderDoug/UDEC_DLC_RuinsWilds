@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<origins Encoding="utf-8">
+
+  <origin Name="Wilds_UDEC_Ruins">
+    <displayName>ruins wilds</displayName>
+    <title>{{Y|ruins}}&#xA;wilds</title>
+    <category>Wilds</category>
+    <region>Ruins</region>
+    <description>
+      <line>Random ruins in rough proximity to a village.</line>
+    </description>
+    <opening>
+      <p>On the =day= of =month=, you emerge from deep within the chrome steeples and rusted archways that {{r|Qud's}} jungles strangle to the earth.</p>
+      <p>All around you, the twisted, bent, and broken {{c|remnants}} of a bygone time writhe, teeming with new life. Further on the horizon, the fabled {{C|Spindle}} rises above the fray and pierces the cloud-ribboned sky. Looking around, you realize you have absolutely no idea where you are.</p>
+    </opening>
+    <module>
+      <class>RandomWilds</class>
+      <villageRegion>Jungle</villageRegion>
+      <distance>2-3</distance>
+    </module>
+    <module Name="ClearHostile" />
+    <module Name="SpawnCohort">
+      <table>Origin_WildsCohort_[Genotype]</table>
+      <spaces>Remove</spaces>
+    </module>
+    <module Name="GenotypeReputation">
+      <value>300</value>
+    </module>
+    <module Name="UD_StartWithEffect">
+      <effect>UD_VeryLost</effect>
+      <description>Start =effect.name=. You can't fast travel and {{Y|must}} ask for directions.</description>
+    </module>
+    <grid>
+      <entry Key="00" Tile="Terrain/tile_jungle2c.png" Foreground="g" Detail="G" />
+      <entry Key="10" Tile="Terrain/tile_jungle3a.png" Foreground="g" Detail="G" />
+      <entry Key="20" Tile="Terrain/tile_jungle2a.png" Foreground="g" Detail="G" />
+      <entry Key="30" Tile="Terrain/sw_ruins_9.bmp" Foreground="Y" Detail="y" />
+      <entry Key="40" Tile="Terrain/tile_jungle2c.png" Foreground="g" Detail="G" />
+      
+      <entry Key="01" Tile="Terrain/tile_jungle2b.png" Foreground="g" Detail="G" />
+      <entry Key="11" Tile="Terrain/sw_ruins_19.bmp" Foreground="Y" Detail="y" />
+      <entry Key="21" Tile="Terrain/sw_ruins_14.bmp" Foreground="Y" Detail="y" />
+      <entry Key="31" Tile="Terrain/tile_jungle1c.png" Foreground="g" Detail="G" />
+      <entry Key="41" Tile="Terrain/tile_jungle3b.png" Foreground="g" Detail="G" />
+      
+      <entry Key="02" Tile="Terrain/tile_jungle1b.png" Foreground="g" Detail="G" />
+      <entry Key="12" Tile="Terrain/tile_jungle3c.png" Foreground="g" Detail="G" />
+      <entry Key="22" Tile="Terrain/sw_ruins_16.bmp" Foreground="Y" Detail="y" />
+      <entry Key="32" Tile="Terrain/tile_jungle3a.png" Foreground="g" Detail="G" />
+      <entry Key="42" Tile="Terrain/tile_jungle1a.png" Foreground="g" Detail="G" />
+    </grid>
+  </origin>
+  
+</origins>

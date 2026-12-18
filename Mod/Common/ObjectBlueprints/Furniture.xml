@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<objects Encoding="utf-8">
+  <!-- 
+      
+       1: Signs
+       2: ?
+       
+  
+       1: Signs
+       
+   -->
+  <object Name="UDEC NearbyVillageSign" Inherits="Sign">
+    
+  </object>
+  
+  <!-- 
+  
+       2: ?
+       
+   -->
+  
+
+</objects>

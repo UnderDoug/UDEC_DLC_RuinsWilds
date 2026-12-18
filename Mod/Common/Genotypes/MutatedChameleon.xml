@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<genotypes Encoding="utf-8">
+  <genotype Name="Mutated Chameleon">
+    <origin Name="Wilds_UDEC_Ruins" />
+    <subtypes Name="Animal Callings">
+      <subtype Name="Wild Animal">
+        <origin Name="Wilds_UDEC_Ruins" />
+      </subtype>
+    </subtypes>
+  </genotype>
+</genotypes>

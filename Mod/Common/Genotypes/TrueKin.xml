@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<genotypes Encoding="utf-8">
+  <genotype Name="True Kin">
+    <originCategory Name="Standard" />
+    <origin Name="Wilds_UDEC_Ruins" />
+  </genotype>
+</genotypes>
