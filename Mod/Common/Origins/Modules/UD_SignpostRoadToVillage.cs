@@ -265,13 +265,15 @@ namespace XRL.Modules.Origins
                 var directionToFollow = path[i].DirectionTo(path[i + 1]);
                 var zoneID = joppaWorldBuilder.ZoneIDFromXY(worldID, step.X, step.Y);
 
-                if (joppaWorldBuilder.RoadSystem[step.X, step.Y].HasBit(JoppaWorldBuilder.ROAD_CROSSROAD)
+                if (i == 0
+                    || joppaWorldBuilder.RoadSystem[step.X, step.Y].HasBit(JoppaWorldBuilder.ROAD_CROSSROAD)
                     || If.Chance("45"))
                 {
                     var zoneBuilder = ZoneBuilderBlueprint.Get(
                         Class: nameof(UD_SignpostBuilder),
                         Key1: nameof(UD_SignpostBuilder.Direction), Value1: directionToFollow,
-                        Key2: nameof(Village), Value2: Village.Name);
+                        Key2: nameof(Village), Value2: Village,
+                        Key3: nameof(UD_SignpostBuilder.Distance), Value3: path.Count - i);
 
                     The.ZoneManager.RequireBuilderCollection(zoneID).Add(zoneBuilder, 7000);
                 }
