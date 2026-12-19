@@ -1,7 +1,10 @@
+using System;
+
 using XRL.World.Effects;
 
 namespace XRL.World.Parts
 {
+    [Serializable]
     public class UD_ClearAllLosts_ConversationScript : IScribedPartExtension<ConversationScript>
     {
         public bool ClearLost => ParentPart?.ClearLost is true;

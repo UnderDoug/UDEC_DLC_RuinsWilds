@@ -1,7 +1,10 @@
+using System;
+
 using XRL.World.Effects;
 
 namespace XRL.World.Parts
 {
+    [Serializable]
     public class UD_ClearAllLosts_TalkingItem : IScribedPartExtension<TalkingItem>
     {
         public bool ClearLost => ParentPart?.ClearLost is true;

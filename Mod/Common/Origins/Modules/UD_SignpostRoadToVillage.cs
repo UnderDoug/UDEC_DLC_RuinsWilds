@@ -273,7 +273,8 @@ namespace XRL.Modules.Origins
                         Class: nameof(UD_SignpostBuilder),
                         Key1: nameof(UD_SignpostBuilder.Direction), Value1: directionToFollow,
                         Key2: nameof(Village), Value2: Village,
-                        Key3: nameof(UD_SignpostBuilder.Distance), Value3: path.Count - i);
+                        Key3: nameof(UD_SignpostBuilder.Distance), Value3: path.Count - i,
+                        Key4: nameof(UD_SignpostBuilder.TotalDistance), Value4: path.Count);
 
                     The.ZoneManager.RequireBuilderCollection(zoneID).Add(zoneBuilder, 7000);
                 }

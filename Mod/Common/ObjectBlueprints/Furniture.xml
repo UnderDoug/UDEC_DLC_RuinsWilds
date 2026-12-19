@@ -16,23 +16,51 @@
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
     <tag Name="BaseObject" Value="*noinherit" />
   </object>
+  
   <object Name="UDEC NearbyVillageSign N" Inherits="UDEC NearbyVillageSign">
     <part Name="Render" Tile="Items/sw_sign_north.bmp" />
     <builder Name="RandomTile" Tiles="Items/sw_sign_north.bmp,Items/sw_sign_north.bmp,Items/sw_sign_north.bmp" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
+  <object Name="UDEC NearbyVillageSign N Dilapidated" Inherits="UDEC NearbyVillageSign N">
+    <part Name="Render" DisplayName="dilapidated road marker"
+          Tile="Items/sw_sign_north.bmp" DetailColor="w" />
+    <builder Name="RandomTile" Tiles="Items/sw_sign_north.bmp,Items/sw_sign_north.bmp,Items/sw_sign_north.bmp" />
+    <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+  
   <object Name="UDEC NearbyVillageSign E" Inherits="UDEC NearbyVillageSign">
     <part Name="Render" Tile="Items/sw_sign_east.bmp" />
     <builder Name="RandomTile" Tiles="Items/sw_sign_east.bmp,Items/sw_sign_east.bmp,Items/sw_sign_east.bmp" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
+  <object Name="UDEC NearbyVillageSign E Dilapidated" Inherits="UDEC NearbyVillageSign E">
+    <part Name="Render" DisplayName="dilapidated road marker"
+          Tile="Items/sw_sign_east.bmp" DetailColor="w" />
+    <builder Name="RandomTile" Tiles="Items/sw_sign_east.bmp,Items/sw_sign_east.bmp,Items/sw_sign_east.bmp" />
+    <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+  
   <object Name="UDEC NearbyVillageSign S" Inherits="UDEC NearbyVillageSign">
     <part Name="Render" Tile="Items/sw_sign_south.bmp" />
     <builder Name="RandomTile" Tiles="Items/sw_sign_south.bmp,Items/sw_sign_south.bmp,Items/sw_sign_south.bmp" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
+  <object Name="UDEC NearbyVillageSign S Dilapidated" Inherits="UDEC NearbyVillageSign S">
+    <part Name="Render" DisplayName="dilapidated road marker"
+          Tile="Items/sw_sign_south.bmp" DetailColor="w" />
+    <builder Name="RandomTile" Tiles="Items/sw_sign_south.bmp,Items/sw_sign_south.bmp,Items/sw_sign_south.bmp" />
+    <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+  
   <object Name="UDEC NearbyVillageSign W" Inherits="UDEC NearbyVillageSign">
     <part Name="Render" Tile="Items/sw_sign_west.bmp" />
+    <builder Name="RandomTile" Tiles="Items/sw_sign_west.bmp,Items/sw_sign_west.bmp,Items/sw_sign_west.bmp" />
+    <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+  <object Name="UDEC NearbyVillageSign W Dilapidated" Inherits="UDEC NearbyVillageSign W">
+    <part Name="Render" DisplayName="dilapidated road marker"
+          Tile="Items/sw_sign_west.bmp" DetailColor="w" />
     <builder Name="RandomTile" Tiles="Items/sw_sign_west.bmp,Items/sw_sign_west.bmp,Items/sw_sign_west.bmp" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>

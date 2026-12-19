@@ -1,5 +1,8 @@
+using System;
+
 namespace XRL.World.Effects
 {
+    [Serializable]
     public class UD_VeryLost : Lost
     {
         public UD_VeryLost()

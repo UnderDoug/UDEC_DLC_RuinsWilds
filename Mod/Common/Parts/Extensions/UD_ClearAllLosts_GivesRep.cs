@@ -1,7 +1,10 @@
+using System;
+
 using XRL.World.Effects;
 
 namespace XRL.World.Parts
 {
+    [Serializable]
     public class UD_ClearAllLosts_GivesRep : IScribedPartExtension<GivesRep>
     {
         public override bool WantEvent(int ID, int Cascade)
