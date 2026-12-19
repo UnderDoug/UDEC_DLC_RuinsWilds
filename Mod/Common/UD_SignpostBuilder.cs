@@ -77,13 +77,18 @@ namespace XRL.World.ZoneBuilders
             return true;
         }
 
+        private static bool IsRoad(Cell C)
+            => (C?.HasObject("DirtRoad") is true)
+            || (C?.HasObject("Bridge") is true)
+            ;
+
         private static bool IsCellOutterRoad(Cell C)
-            => C.HasObject("DirtRoad") & C.GetAdjacentCells().Any(c2 => !c2.HasObject("DirtRoad"))
+            => IsRoad(C) && C.GetAdjacentCells().Any(c2 => !IsRoad(c2))
             ;
 
         private static bool IsCellCardinalNotRoad(Cell C, Cell From)
-            => From.GetDirectionFrom(C.Location).Length == 1
-            && !C.HasObject("DirtRoad")
+            => !IsRoad(C)
+            && From.GetDirectionFrom(C.Location).Length == 1
             ;
 
         public bool BuildZone(Zone Z)
@@ -103,11 +108,12 @@ namespace XRL.World.ZoneBuilders
             foreach (var cell in roadEdges)
             {
                 Log($"{nameof(cell)}: {cell.Location}", Indent: 2);
-                foreach (var adjacentCell in cell.GetAdjacentCells().Where(c => !c.HasObject("DirtRoad")))
+                foreach (var adjacentCell in cell.GetAdjacentCells().Where(c => !IsRoad(c)))
                 {
                     adjacentCell.RemoveObjects(go => go.IsHostileTowards(The.Player) && !go.IsImportant());
 
-                    if (cell.GetDirectionFrom(adjacentCell.Location).Length != 1)
+                    if (cell.GetDirectionFrom(adjacentCell.Location).Length != 1
+                        || !adjacentCell.IsEmpty())
                     {
                         Log($"{nameof(adjacentCell)}: {adjacentCell.Location}, not cardinal", Indent: 3);
                         continue;
@@ -126,7 +132,7 @@ namespace XRL.World.ZoneBuilders
             {
                 Log($"{nameof(signPostCell)}: {signPostCell.Location}", Indent: 1);
                 var signPost = signPostCell.GetAdjacentCells()
-                    .GetRandomElement(c => c?.HasObject("DirtRoad") is false)
+                    .GetRandomElement(c => !IsRoad(c))
                     .AddObject($"UDEC NearbyVillageSign {Direction}");
 
                 if (signPost.TryGetPart(out Chat chat))
