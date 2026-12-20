@@ -86,6 +86,21 @@ namespace XRL.World.ZoneBuilders
             => IsRoad(C) && C.GetAdjacentCells().Any(c2 => !IsRoad(c2))
             ;
 
+        public void AddCellToBag(
+            Dictionary<Cell, int> Bag,
+            Cell Cell,
+            Cell FocalPoint
+            )
+        {
+            if (!Bag.Keys.Contains(Cell))
+                Bag[Cell] = 0;
+
+            int distance = Math.Abs(Cell.DistanceTo(FocalPoint));
+            int weight = Math.Max(1, distance == 0 ? 100 : (1 / distance) * 100);
+            Log($"{nameof(Cell)}: {Cell.Location}, {nameof(distance)}: {distance}, {nameof(weight)}: {weight}", Indent: 3);
+            Bag[Cell] = Math.Max(Bag[Cell], weight);
+        }
+
         public bool BuildZone(Zone Z)
         {
             string message = $"{nameof(UD_SignpostBuilder)}: {Z.ZoneID} head {Direction}, {nameof(Distance)}: {Distance}";
@@ -114,35 +129,21 @@ namespace XRL.World.ZoneBuilders
                         continue;
                     }
 
-                    if (!ballBag.Keys.Contains(adjacentCell))
-                        ballBag[adjacentCell] = 0;
-
-                    int distance = Math.Abs(cell.DistanceTo(focalPointCell));
-                    int weight = Math.Max(1, distance == 0 ? 100 : (1/distance) * 100);
-                    Log($"{nameof(adjacentCell)}: {adjacentCell.Location}, {nameof(distance)}: {distance}, {nameof(weight)}: {weight}", Indent: 3);
-                    ballBag[adjacentCell] = Math.Max(ballBag[adjacentCell], weight);
+                    AddCellToBag(ballBag, adjacentCell, focalPointCell);
                 }
             }
             if (ballBag.IsNullOrEmpty())
             {
                 Log($"{nameof(ballBag)} empty, filling from entire zone; cells:", Indent: 2);
                 foreach (var cell in Z.GetCells(c => c.IsEmpty()))
-                {
-                    if (!ballBag.Keys.Contains(cell))
-                        ballBag[cell] = 0;
-
-                    int distance = Math.Abs(cell.DistanceTo(focalPointCell));
-                    int weight = Math.Max(1, distance == 0 ? 100 : (1 / distance) * 100);
-                    Log($"{nameof(cell)}: {cell.Location}, {nameof(distance)}: {distance}, {nameof(weight)}: {weight}", Indent: 3);
-                    ballBag[cell] = Math.Max(ballBag[cell], weight);
-                }
+                    AddCellToBag(ballBag, cell, focalPointCell);
             }
             if (ballBag.GetRandomElement() is Cell signPostCell)
             {
                 Log($"{nameof(signPostCell)}: {signPostCell.Location}", Indent: 1);
                 var signPost = signPostCell.GetAdjacentCells()
                     .GetRandomElement(c => !IsRoad(c))
-                    .AddObject($"UDEC NearbyVillageSign {Direction}{(Distance > (TotalDistance / 1.67) ? " Dilapidated" : null)}");
+                    .AddObject($"UDEC NearbyVillageSign {Direction}{(Distance > (int)Math.Ceiling(TotalDistance / 1.67) ? " Dilapidated" : null)}");
 
                 if (signPost.TryGetPart(out Chat chat))
                 {

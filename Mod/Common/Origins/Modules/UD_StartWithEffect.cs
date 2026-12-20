@@ -1,27 +1,66 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 
 using XRL.CharacterBuilds.Qud;
 using XRL.CharacterCreation;
 using XRL.Collections;
 using XRL.Language;
+using XRL.Serialization.Parsers;
 using XRL.World;
+using XRL.World.Capabilities;
 
 namespace XRL.Modules.Origins
 {
     public class UD_StartWithEffect : OriginModule
     {
+        private static ModInfo ThisMod => ModManager.GetMod(typeof(UD_StartWithEffect).Assembly);
+
         public string Effect;
 
         public string Description;
 
         private Effect _EffectInstance;
-        public Effect EffectInstance => _EffectInstance ??= GetEffect(Effect);
+        public Effect EffectInstance => _EffectInstance ??= GetEffect(Effect, Tier, Pass);
 
         public bool PlayerOwnsEffect;
 
-        private static ModInfo ThisMod => ModManager.GetMod(typeof(UD_StartWithEffect).Assembly);
+        public int Tier;
 
-        public static bool TryGetEffect(string Name, out Effect Effect)
+        public readonly StringMap<string> Pass = new();
+
+        private static bool TrySetFieldToParsedValue(
+            Effect FX,
+            FieldInfo Field,
+            string Value
+            )
+        {
+            var fXType = FX.GetType();
+            if (!IValueParser.TryGetParser(Field.FieldType, out IValueParser parser))
+            {
+                ThisMod.Warn($"{nameof(UD_StartWithEffect)} - No {nameof(IValueParser)} exists for {Field.FieldType} {fXType}.{Field.Name}");
+                return false;
+            }
+
+            try
+            {
+                Field.SetValue(FX, parser.Parse(Value));
+                return true;
+            }
+            catch (Exception x)
+            {
+                ThisMod.Error($"{nameof(UD_StartWithEffect)} - Failed to set {fXType}.{Field.Name} to '{Value}' as {Field.FieldType}: {x}");
+            }
+            return false;
+        }
+
+        public static bool TryGetEffect(
+            string Name,
+            int Tier,
+            StringMap<string> Pass,
+            out Effect Effect
+            )
         {
             Effect = null;
             if (Name.IsNullOrEmpty())
@@ -33,15 +72,114 @@ namespace XRL.Modules.Origins
             if (Activator.CreateInstance(effectType) is not Effect effect)
                 return false;
 
+            if (effect is ITierInitialized tierInitializedEffect)
+                tierInitializedEffect.Initialize(World.Capabilities.Tier.Constrain(Tier));
+
             Effect = effect;
             return true;
         }
 
-        public static Effect GetEffect(string Name)
-            => TryGetEffect(Name, out var effect)
+        public static Effect GetEffect(string Name, int Tier, StringMap<string> Pass)
+            => TryGetEffect(Name, Tier, Pass, out var effect)
             ? effect
             : null
             ;
+
+        public void TryPassArgsToEffect()
+        {
+            if (EffectInstance == null)
+                return;
+
+            var effectType = EffectInstance.GetType();
+            foreach (var entry in Pass)
+            {
+                string fieldName = entry.Key;
+                if (effectType.GetField(fieldName) is not FieldInfo field)
+                {
+                    ThisMod.Warn($"{effectType} does not have field {fieldName}");
+                    continue;
+                }
+
+                if (entry.Value.Split('.') is not string[] chain)
+                {
+                    TrySetFieldToParsedValue(EffectInstance, field, entry.Value);
+                    continue;
+                }
+                using var chainRack = PooledRack<string>.Get(chain.Length);
+                chainRack.AddRange(chain);
+
+                bool getModule = false;
+                object state = this;
+                while (!chainRack.IsNullOrEmpty()
+                    && chainRack.TakeAt(0) is string link)
+                {
+                    if (getModule == true)
+                    {
+                        if (state is not OriginModule moduleState
+                            || state == this)
+                        {
+                            state = Embark.GetOriginModules().FirstOrDefault(om => om.GetType().Name.EqualsNoCase(link));
+                            getModule = false;
+                            continue;
+                        }
+                    }
+
+                    if (link.EqualsNoCase("Module"))
+                    {
+                        getModule = true;
+                        continue;
+                    }
+
+                    if (state != null)
+                    {
+                        string stateName = state.GetType().ToString();
+                        try
+                        {
+                            if (state.GetType().GetField(link) is FieldInfo stateField)
+                            {
+                                state = stateField.GetValue(state);
+                                getModule = false;
+                            }
+                            if (state.GetType().GetProperty(link) is PropertyInfo stateProp)
+                            {
+                                state = stateProp.GetValue(state);
+                                getModule = false;
+                            }
+                        }
+                        catch (Exception x)
+                        {
+                            ThisMod.Error($"{nameof(UD_StartWithEffect)} - Failed getting value of property or field '{link}' for {stateName}: {x}");
+                            break;
+                        }
+                        if (state == null)
+                        {
+                            ThisMod.Warn($"{nameof(UD_StartWithEffect)} - {stateName} has no field or property '{link}'");
+                            break;
+                        }
+                        if (chainRack.IsNullOrEmpty())
+                        {
+                            try
+                            {
+                                field.SetValue(EffectInstance, state);
+                            }
+                            catch (Exception x)
+                            {
+                                ThisMod.Error($"{nameof(UD_StartWithEffect)} - Failed to set field {effectType}.{field.Name} to '{link}' as {field.FieldType}: {x}");
+                            }
+                            break;
+                        }
+                    }
+
+                    if (chainRack.IsNullOrEmpty())
+                    {
+                        if (TrySetFieldToParsedValue(EffectInstance, field, link))
+                            MetricsManager.LogModInfo(ThisMod, $"{nameof(UD_StartWithEffect)} - Set {effectType}.{field.Name} to '{link}' as {field.FieldType}");
+
+                        break;
+                    }
+                }
+            }
+        }
 
         public override bool ModifyDescription(Rack<SortedLine> Description)
         {
@@ -50,6 +188,7 @@ namespace XRL.Modules.Origins
                 Description.Add(new SortedLine(
                     Text: Strings._T("UD_StartWithEffect Origin", this.Description ?? "You start with the =effect.name= effect.")
                         .AddArgument("effect", EffectInstance)
+                        .AddArgument("tier", World.Capabilities.Tier.Constrain(Tier))
                         .ToString(),
                     Priority: 300));
             }
@@ -63,6 +202,8 @@ namespace XRL.Modules.Origins
                 && !Effect.IsNullOrEmpty()
                 && !player.HasEffect(Effect))
             {
+                TryPassArgsToEffect();
+
                 if (EffectInstance == null)
                     ThisMod.Warn($"{nameof(UD_StartWithEffect)} failed to instantiate effect: {Effect}");
                 else

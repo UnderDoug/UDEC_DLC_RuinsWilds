@@ -27,7 +27,11 @@
     </module>
     <module Name="UD_StartWithEffect">
       <effect>UD_VeryLost</effect>
+      <tier>6</tier>
       <description>Start =effect.name=. You can't fast travel and {{Y|must}} ask for directions.</description>
+      <pass>
+        <item Key="Destination" Value="Module.RandomWilds.Info.zoneLocation" />
+      </pass>
     </module>
     <module Name="UD_SignpostRoadToVillage" />
     <grid>
@@ -50,5 +54,4 @@
       <entry Key="42" Tile="Terrain/tile_jungle1a.png" Foreground="g" Detail="G" />
     </grid>
   </origin>
-  
 </origins>
