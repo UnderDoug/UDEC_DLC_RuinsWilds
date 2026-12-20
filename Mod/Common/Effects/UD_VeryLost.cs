@@ -161,6 +161,7 @@ namespace XRL.World.Effects
                 Log($"Speaker: {E.GetGameObjectParameter("Speaker")?.DebugName ?? "MISSING_SPEAKER"}", Indent: 4);
                 Log($"Listener: {E.GetGameObjectParameter("Listener")?.DebugName ?? "MISSING_LISTENER"}", Indent: 4);
                 Log($"{nameof(DestinationZone)}: {DestinationZone ?? "NO_DESTINATION"}", Indent: 4);
+                Log($"{nameof(ChanceDirectionsClears)}: {ChanceDirectionsClears}", Indent: 4);
                 if (E.GetParameter<UD_VeryLost>(nameof(Lost)) == this
                     && E.TryGetGameObjectParameter("Speaker", out var speaker)
                     && E.TryGetGameObjectParameter("Listener", out var listener)

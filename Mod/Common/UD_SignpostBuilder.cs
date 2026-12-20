@@ -235,7 +235,7 @@ namespace XRL.World.ZoneBuilders
             return true;
         }
 
-        private static bool DoLogging = true;
+        private static bool DoLogging = false;
         private static bool DoMarking = false;
         private static void Log(string Message, int Indent = 0)
         {

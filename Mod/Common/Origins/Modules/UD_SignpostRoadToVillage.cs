@@ -271,8 +271,8 @@ namespace XRL.Modules.Origins
                             Class: nameof(UD_SignpostBuilder),
                             Key1: nameof(UD_SignpostBuilder.Direction), Value1: directionToFollow,
                             Key2: nameof(Village), Value2: Village,
-                            Key3: nameof(UD_SignpostBuilder.Distance), Value3: Path.Count - i,
-                            Key4: nameof(UD_SignpostBuilder.TotalDistance), Value4: Path.Count,
+                            Key3: nameof(UD_SignpostBuilder.Distance), Value3: Path.Count - 1 - i,
+                            Key4: nameof(UD_SignpostBuilder.TotalDistance), Value4: Path.Count - 1,
                             Key5: nameof(UD_SignpostBuilder.IsCrossRoad), Value5: isCrossRoad);
 
                         The.ZoneManager.RequireBuilderCollection(zoneID).Add(zoneBuilder, 7000);
@@ -280,7 +280,7 @@ namespace XRL.Modules.Origins
                     }
                     string builderString = gotBuilder ? "[P]" : "[-]";
                     string crossroad = isCrossRoad ? "[X]" : null;
-                    UnityEngine.Debug.Log($"  {zoneID} head {directionToFollow} {builderString}{crossroad}");
+                    UnityEngine.Debug.Log($"  [{i.ToString().PadLeft(Path.Count, ' ')}] {zoneID} head {directionToFollow} {builderString}{crossroad}");
                 }
                 Builder = null;
             }

@@ -286,7 +286,7 @@ namespace XRL.Modules.Origins
             return base.HandleEvent(E);
         }
 
-        private static bool DoLogging = true;
+        private static bool DoLogging = false;
         private static void Log(string Message, int Indent = 0)
         {
             if (!DoLogging)
