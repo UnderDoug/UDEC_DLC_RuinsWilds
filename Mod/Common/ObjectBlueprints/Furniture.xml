@@ -12,6 +12,7 @@
   <object Name="UDEC NearbyVillageSign" Inherits="Sign">
     <part Name="Render" DisplayName="road marker"
           ColorString="&amp;w" TileColor="&amp;w" DetailColor="y" />
+    <part Name="Physics" Weight="35" />
     <part Name="Chat" Says="road to =village.name=, head =direction=" />
     <part Name="Interesting" Radius="1"/>
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
