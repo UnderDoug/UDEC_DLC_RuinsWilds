@@ -10,7 +10,8 @@
     </description>
     <opening>
       <p>On the =day= of =month=, you emerge from deep within the chrome steeples and rusted archways that {{r|Qud's}} jungles strangle to the earth.</p>
-      <p>All around you, the twisted, bent, and broken {{c|remnants}} of a bygone time writhe, teeming with new life. Further on the horizon, the fabled {{C|Spindle}} rises above the fray and pierces the cloud-ribboned sky. Looking around, you realize you have absolutely no idea where you are.</p>
+      <p>All around you, the twisted, bent, and broken {{c|remnants}} of a bygone time writhe, teeming with new life. Further on the horizon, the fabled {{C|Spindle}} rises above the fray and pierces the cloud-ribboned sky. </p>
+      <p>Somewhere, you have strayed from your map: as you cast about for your bearings, you realize you have no idea where you are.</p>
     </opening>
     <module>
       <class>RandomWilds</class>
