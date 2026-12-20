@@ -109,7 +109,7 @@ namespace XRL.World.ZoneBuilders
                 Bag[Cell] = 0;
 
             int distance = Math.Abs(Cell.DistanceTo(FocalPoint));
-            int weight = Math.Max(1, distance == 0 ? 100 : (1 / distance) * 100);
+            int weight = Math.Max(1, distance == 0 ? 100 : (int)((1.0 / distance) * 100.0));
             Log($"{nameof(Cell)}: {Cell.Location}, {nameof(distance)}: {distance}, {nameof(weight)}: {weight}", Indent: 3);
             Bag[Cell] = Math.Max(Bag[Cell], weight);
         }
