@@ -33,6 +33,11 @@ namespace XRL.Modules.Origins
         private Location2D _Start;
         public Location2D Start => _Start ??= GetStart();
 
+        private JoppaWorldBuilder Builder;
+        private ScopeDisposedList<Location2D> Path;
+        private uint[,] RoadSystem => Builder?.RoadSystem;
+        private string WorldID => Builder?.WorldZone?.ZoneID ?? "JoppaWorld";
+
         private RandomWilds GetRandomWildsModule()
             => Embark.GetOriginModules().FirstOrDefault(om => om is RandomWilds) as RandomWilds
             ;
@@ -43,11 +48,11 @@ namespace XRL.Modules.Origins
             : null
             ;
 
-        private bool IsWrongWay(Location2D Step, string Direction, Location2D Destination)
+        private static bool IsWrongWay(Location2D Step, string Direction, Location2D Destination)
             => Direction == Directions.Reverse(Step.DirectionTo(Destination))
             ;
 
-        private Location2D StepFrom(Location2D Step, ref string Direction, Location2D Destination)
+        private static Location2D StepFrom(Location2D Step, ref string Direction, Location2D Destination)
         {
             string originalDirection = Direction;
             if (Stat.Random(1, 100) <= 20)
@@ -87,7 +92,7 @@ namespace XRL.Modules.Origins
             return nextStep;
         }
 
-        private ScopeDisposedList<Location2D> BuildRoadAsLoopErasedWalkToNetwork(
+        private static ScopeDisposedList<Location2D> BuildRoadAsLoopErasedWalkToNetwork(
             Location2D Start,
             Location2D End
             )
@@ -96,6 +101,10 @@ namespace XRL.Modules.Origins
             steps.Add(Start);
             var stepsByDistance = new Dictionary<Location2D, int> { { Start, 0 } };
             string direction = Directions.GetRandomCardinalDirection();
+            if (Math.Abs(Start.Distance(End)) <= 9
+                && direction == Start.DirectionTo(End))
+                direction = Directions.CardinalDirectionList.Where(d => d != direction).GetRandomElement();
+
             int currentStep = 0;
             for (int i = 0; i < 20000; i++)
             {
@@ -103,7 +112,21 @@ namespace XRL.Modules.Origins
                 if (step == End)
                 {
                     steps.Add(step);
-                    return steps;
+                    if (steps.Count >= 15)
+                        return steps;
+
+                    stepsByDistance.Clear();
+                    steps.Clear();
+                    step = Start;
+                    steps.Add(Start);
+                    stepsByDistance.Add(step, 0);
+                    currentStep = 0;
+
+                    if (Math.Abs(Start.Distance(End)) <= 9
+                        && direction == Start.DirectionTo(End))
+                        direction = Directions.CardinalDirectionList.Where(d => d != direction).GetRandomElement();
+
+                    continue;
                 }
                 if (stepsByDistance.TryGetValue(step, out var distance))
                 {
@@ -136,49 +159,43 @@ namespace XRL.Modules.Origins
             ZoneManager.AddZonePostBuilderIfNotAlreadyPresent(Builder.ZoneIDFromXY(WorldID, NextStep.X, NextStep.Y), nameof(RoadBuilder), 6001);
         }
 
-        public void LayRoad(
-            JoppaWorldBuilder Builder,
-            string WorldID,
-            ScopeDisposedList<Location2D> path,
-            uint RoadSize
-            )
+        public void LayRoad(uint RoadSize)
         {
-            var roadSystem = Builder.RoadSystem;
             var zoneMan = The.ZoneManager;
-            for (int i = 0; i < path.Count - 1; i++)
+            for (int i = 0; i < Path.Count - 1; i++)
             {
-                var step = path[i];
-                var nextStep = path[i + 1];
+                var step = Path[i];
+                var nextStep = Path[i + 1];
                 if (i == 0)
                 {
                     zoneMan.AddZoneMidBuilder(Builder.ZoneIDFromXY(WorldID, step.X, step.Y), nameof(RoadStartMouth));
                     zoneMan.AddZonePostBuilderIfNotAlreadyPresent(Builder.ZoneIDFromXY(WorldID, step.X, step.Y), nameof(RoadBuilder), 6001);
 
-                    roadSystem[step.X, step.Y] |= roadSystem[step.X, step.Y] == 0
+                    RoadSystem[step.X, step.Y] |= RoadSystem[step.X, step.Y] == 0
                         ? JoppaWorldBuilder.ROAD_START
                         : JoppaWorldBuilder.ROAD_CROSSROAD
                         ;
 
-                    roadSystem[step.X, step.Y] |= RoadSize;
+                    RoadSystem[step.X, step.Y] |= RoadSize;
                 }
-                if (i == path.Count - 2)
+                if (i == Path.Count - 2)
                 {
                     zoneMan.AddZoneMidBuilder(Builder.ZoneIDFromXY(WorldID, nextStep.X, nextStep.Y), nameof(RoadStartMouth));
                     zoneMan.AddZonePostBuilderIfNotAlreadyPresent(Builder.ZoneIDFromXY(WorldID, nextStep.X, nextStep.Y), nameof(RoadBuilder), 6001);
 
-                    roadSystem[nextStep.X, nextStep.Y] |= roadSystem[nextStep.X, nextStep.Y] == 0
+                    RoadSystem[nextStep.X, nextStep.Y] |= RoadSystem[nextStep.X, nextStep.Y] == 0
                         ? JoppaWorldBuilder.ROAD_START
                         : JoppaWorldBuilder.ROAD_CROSSROAD
                         ;
 
-                    roadSystem[nextStep.X, nextStep.Y] |= RoadSize;
+                    RoadSystem[nextStep.X, nextStep.Y] |= RoadSize;
                 }
                 else
                 {
-                    if (roadSystem[nextStep.X, nextStep.Y] != 0)
-                        roadSystem[nextStep.X, nextStep.Y] |= JoppaWorldBuilder.ROAD_CROSSROAD;
+                    if (RoadSystem[nextStep.X, nextStep.Y] != 0)
+                        RoadSystem[nextStep.X, nextStep.Y] |= JoppaWorldBuilder.ROAD_CROSSROAD;
 
-                    roadSystem[nextStep.X, nextStep.Y] |= RoadSize;
+                    RoadSystem[nextStep.X, nextStep.Y] |= RoadSize;
                 }
                 switch (step.DirectionTo(nextStep))
                 {
@@ -186,39 +203,86 @@ namespace XRL.Modules.Origins
                         zoneMan.AddZoneMidBuilder(Builder.ZoneIDFromXY(WorldID, step.X, step.Y), nameof(RoadNorthMouth));
                         zoneMan.AddZoneMidBuilder(Builder.ZoneIDFromXY(WorldID, nextStep.X, nextStep.Y), nameof(RoadSouthMouth));
                         RequireRoadBuilderForSteps(The.ZoneManager, Builder, WorldID, step, nextStep);
-                        roadSystem[step.X, step.Y] |= JoppaWorldBuilder.ROAD_NORTH;
-                        roadSystem[nextStep.X, nextStep.Y] |= JoppaWorldBuilder.ROAD_SOUTH;
+                        RoadSystem[step.X, step.Y] |= JoppaWorldBuilder.ROAD_NORTH;
+                        RoadSystem[nextStep.X, nextStep.Y] |= JoppaWorldBuilder.ROAD_SOUTH;
                         break;
                     case "S":
                         zoneMan.AddZoneMidBuilder(Builder.ZoneIDFromXY(WorldID, step.X, step.Y), nameof(RoadSouthMouth));
                         zoneMan.AddZoneMidBuilder(Builder.ZoneIDFromXY(WorldID, nextStep.X, nextStep.Y), nameof(RoadNorthMouth));
                         RequireRoadBuilderForSteps(The.ZoneManager, Builder, WorldID, step, nextStep);
-                        roadSystem[step.X, step.Y] |= JoppaWorldBuilder.ROAD_SOUTH;
-                        roadSystem[nextStep.X, nextStep.Y] |= JoppaWorldBuilder.ROAD_NORTH;
+                        RoadSystem[step.X, step.Y] |= JoppaWorldBuilder.ROAD_SOUTH;
+                        RoadSystem[nextStep.X, nextStep.Y] |= JoppaWorldBuilder.ROAD_NORTH;
                         break;
                     case "E":
                         zoneMan.AddZoneMidBuilder(Builder.ZoneIDFromXY(WorldID, step.X, step.Y), nameof(RoadEastMouth));
                         zoneMan.AddZoneMidBuilder(Builder.ZoneIDFromXY(WorldID, nextStep.X, nextStep.Y), nameof(RoadWestMouth));
                         RequireRoadBuilderForSteps(The.ZoneManager, Builder, WorldID, step, nextStep);
-                        roadSystem[step.X, step.Y] |= JoppaWorldBuilder.ROAD_EAST;
-                        roadSystem[nextStep.X, nextStep.Y] |= JoppaWorldBuilder.ROAD_WEST;
+                        RoadSystem[step.X, step.Y] |= JoppaWorldBuilder.ROAD_EAST;
+                        RoadSystem[nextStep.X, nextStep.Y] |= JoppaWorldBuilder.ROAD_WEST;
                         break;
                     case "W":
                         zoneMan.AddZoneMidBuilder(Builder.ZoneIDFromXY(WorldID, step.X, step.Y), nameof(RoadWestMouth));
                         zoneMan.AddZoneMidBuilder(Builder.ZoneIDFromXY(WorldID, nextStep.X, nextStep.Y), nameof(RoadEastMouth));
                         RequireRoadBuilderForSteps(The.ZoneManager, Builder, WorldID, step, nextStep);
-                        roadSystem[step.X, step.Y] |= JoppaWorldBuilder.ROAD_WEST;
-                        roadSystem[nextStep.X, nextStep.Y] |= JoppaWorldBuilder.ROAD_EAST;
+                        RoadSystem[step.X, step.Y] |= JoppaWorldBuilder.ROAD_WEST;
+                        RoadSystem[nextStep.X, nextStep.Y] |= JoppaWorldBuilder.ROAD_EAST;
                         break;
                 }
             }
         }
+
+        public bool IsCrossRoad(Location2D Step)
+            => (Builder?.RoadSystem[Step.X, Step.Y])
+                ?.HasBit(JoppaWorldBuilder.ROAD_CROSSROAD) is true
+            ;
 
         public override bool HandleActiveEvent(EmbarkEvent E)
         {
             if (E.EventID == QudGameBootModule.BOOTEVENT_AFTERBOOTPLAYEROBJECT
                 && E.Element is GameObject player)
             {
+            }
+            if (E.EventID == QudGameBootModule.BOOTEVENT_BOOTSTARTINGLOCATION
+                && Builder != null)
+            {
+                LayRoad(JoppaWorldBuilder.ROAD_SIZE_2);
+
+                string stepsString = Path != null
+                    ? "=number.things:step:steps="
+                            .StartReplace()
+                            .AddArgument("number", Path.Count)
+                            .ToString()
+                    : "null"
+                    ;
+
+                MetricsManager.LogModInfo(ThisMod, $"{nameof(UD_SignpostBuilder)}, Path: {stepsString}");
+                for (int i = 0; i < Path.Count - 1; i++)
+                {
+                    var step = Path[i];
+                    var directionToFollow = Path[i].DirectionTo(Path[i + 1]);
+                    var zoneID = Builder.ZoneIDFromXY(WorldID, step.X, step.Y);
+                    bool isCrossRoad = IsCrossRoad(step);
+                    bool gotBuilder = false;
+                    if (i == 0
+                        || isCrossRoad
+                        || If.Chance("45"))
+                    {
+                        var zoneBuilder = ZoneBuilderBlueprint.Get(
+                            Class: nameof(UD_SignpostBuilder),
+                            Key1: nameof(UD_SignpostBuilder.Direction), Value1: directionToFollow,
+                            Key2: nameof(Village), Value2: Village,
+                            Key3: nameof(UD_SignpostBuilder.Distance), Value3: Path.Count - i,
+                            Key4: nameof(UD_SignpostBuilder.TotalDistance), Value4: Path.Count,
+                            Key5: nameof(UD_SignpostBuilder.IsCrossRoad), Value5: isCrossRoad);
+
+                        The.ZoneManager.RequireBuilderCollection(zoneID).Add(zoneBuilder, 7000);
+                        gotBuilder = true;
+                    }
+                    string builderString = gotBuilder ? "[P]" : "[-]";
+                    string crossroad = isCrossRoad ? "[X]" : null;
+                    UnityEngine.Debug.Log($"  {zoneID} head {directionToFollow} {builderString}{crossroad}");
+                }
+                Builder = null;
             }
             return base.HandleActiveEvent(E);
         }
@@ -252,35 +316,10 @@ namespace XRL.Modules.Origins
                 ThisMod.Error($"{thisMethod}: {nameof(E)}.{nameof(E.Builder)} was not {nameof(AfterGenerateVillageEvent)}.");
                 return base.HandleEvent(E);
             }
-
             UnityEngine.Debug.Log($"{nameof(UD_SignpostBuilder)}: {nameof(Start)} [{Start}], {nameof(Village)} [{VillageLocation}]");
-            using var path = BuildRoadAsLoopErasedWalkToNetwork(Start, VillageLocation);
 
-            string worldID = joppaWorldBuilder?.WorldZone?.ZoneID ?? "JoppaWorld";
-            LayRoad(joppaWorldBuilder, worldID, path, JoppaWorldBuilder.ROAD_SIZE_2);
-
-            for (int i = 0; i < path.Count - 1; i++)
-            {
-                var step = path[i];
-                var directionToFollow = path[i].DirectionTo(path[i + 1]);
-                var zoneID = joppaWorldBuilder.ZoneIDFromXY(worldID, step.X, step.Y);
-
-                if (i == 0
-                    || joppaWorldBuilder.RoadSystem[step.X, step.Y].HasBit(JoppaWorldBuilder.ROAD_CROSSROAD)
-                    || If.Chance("45"))
-                {
-                    var zoneBuilder = ZoneBuilderBlueprint.Get(
-                        Class: nameof(UD_SignpostBuilder),
-                        Key1: nameof(UD_SignpostBuilder.Direction), Value1: directionToFollow,
-                        Key2: nameof(Village), Value2: Village,
-                        Key3: nameof(UD_SignpostBuilder.Distance), Value3: path.Count - i,
-                        Key4: nameof(UD_SignpostBuilder.TotalDistance), Value4: path.Count);
-
-                    The.ZoneManager.RequireBuilderCollection(zoneID).Add(zoneBuilder, 7000);
-                }
-
-                UnityEngine.Debug.Log($"{nameof(UD_SignpostBuilder)}: {zoneID} head {directionToFollow}");
-            }
+            Builder = joppaWorldBuilder;
+            Path = BuildRoadAsLoopErasedWalkToNetwork(Start, VillageLocation);
 
             return base.HandleEvent(E);
         }

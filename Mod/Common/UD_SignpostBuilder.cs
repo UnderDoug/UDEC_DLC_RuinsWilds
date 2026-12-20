@@ -16,7 +16,6 @@ namespace XRL.World.ZoneBuilders
 {
     public class UD_SignpostBuilder
     {
-        private static bool DoLogging = false;
         private static ModInfo ThisMod => ModManager.GetMod(typeof(UD_SignpostBuilder).Assembly);
 
         private static readonly Dictionary<string, Location2D> FocalPointByDirection = new()
@@ -25,20 +24,33 @@ namespace XRL.World.ZoneBuilders
             { "E", Location2D.Get(76, 12) },
             { "S", Location2D.Get(39, 21) },
             { "W", Location2D.Get(3, 12) },
+            { ".", Location2D.Get(39, 12) },
         };
 
         public string Direction;
         public HistoricEntity Village;
         public int Distance;
         public int TotalDistance;
+        public bool IsCrossRoad;
+
         public UD_SignpostBuilder()
             : base()
         { }
 
-        public UD_SignpostBuilder(string Direction)
+        public UD_SignpostBuilder(
+            string Direction,
+            HistoricEntity Village,
+            int Distance,
+            int TotalDistance,
+            bool IsCrossRoad
+            )
             : this()
         {
             this.Direction = Direction;
+            this.Village = Village;
+            this.Distance = Distance;
+            this.TotalDistance = TotalDistance;
+            this.IsCrossRoad = IsCrossRoad;
         }
 
         public static bool IsOuterCell(
@@ -83,7 +95,8 @@ namespace XRL.World.ZoneBuilders
             ;
 
         private static bool IsCellOutterRoad(Cell C)
-            => IsRoad(C) && C.GetAdjacentCells().Any(c2 => !IsRoad(c2))
+            => IsRoad(C)
+            && IsOuterCell(C, c => IsRoad(c))
             ;
 
         public void AddCellToBag(
@@ -111,7 +124,7 @@ namespace XRL.World.ZoneBuilders
 
             Log($"{nameof(roadEdges)}: {roadEdges.Count}", Indent: 1);
             var ballBag = new Dictionary<Cell, int>();
-            var focalPoint = FocalPointByDirection.GetValue(Direction, Location2D.Get(39, 12));
+            var focalPoint = FocalPointByDirection.GetValue(IsCrossRoad ? "." : Direction, Location2D.Get(39, 12));
             var focalPointCell = Z.GetCell(focalPoint);
             Log($"{nameof(focalPoint)}: {focalPoint}", Indent: 1);
             Log($"cells:", Indent: 1);
@@ -132,19 +145,63 @@ namespace XRL.World.ZoneBuilders
                     AddCellToBag(ballBag, adjacentCell, focalPointCell);
                 }
             }
+
             if (ballBag.IsNullOrEmpty())
             {
                 Log($"{nameof(ballBag)} empty, filling from entire zone; cells:", Indent: 2);
                 foreach (var cell in Z.GetCells(c => c.IsEmpty()))
                     AddCellToBag(ballBag, cell, focalPointCell);
             }
-            if (ballBag.GetRandomElement() is Cell signPostCell)
-            {
-                Log($"{nameof(signPostCell)}: {signPostCell.Location}", Indent: 1);
-                var signPost = signPostCell.GetAdjacentCells()
-                    .GetRandomElement(c => !IsRoad(c))
-                    .AddObject($"UDEC NearbyVillageSign {Direction}{(Distance > (int)Math.Ceiling(TotalDistance / 1.67) ? " Dilapidated" : null)}");
 
+            GameObject signPost = null;
+            while (!ballBag.IsNullOrEmpty()
+                && ballBag.GetRandomElement() is Cell signPostCell)
+            {
+                ballBag.Remove(signPostCell);
+
+                int dilapidatedChance = (int)(100.0 * (Distance / (TotalDistance + 1.0)));
+                string dilapidated = null;
+
+                if (Distance == TotalDistance
+                    || dilapidatedChance.ChanceIn(100))
+                    dilapidated = " Dilapidated";
+
+                if (Distance == 1)
+                    dilapidated = null;
+
+                UnityEngine.Debug.Log($"{nameof(signPostCell)}: {Distance}/{TotalDistance}@[{signPostCell.Location}], {nameof(dilapidatedChance)}: {dilapidatedChance}, {nameof(dilapidated)}: {dilapidated ?? "null"}"/*, Indent: 1*/);
+
+                signPost = signPostCell.GetAdjacentCells()
+                    .GetRandomElement(c => !IsRoad(c))
+                    .AddObject($"UDEC NearbyVillageSign {Direction}{dilapidated}");
+
+                if (signPost == null
+                    || !GameObject.Validate(ref signPost))
+                {
+                    if (DoMarking)
+                    {
+                        if (signPostCell.AddObject("RandomFlower") is GameObject marker)
+                        {
+                            marker.Render.RenderLayer = 11;
+                            marker.Render.SetBackgroundColor('r');
+                        }
+                    }
+                    continue;
+                }
+
+                if (DoMarking)
+                {
+                    if (signPostCell.AddObject("RandomFlower") is GameObject marker)
+                    {
+                        marker.Render.RenderLayer = 11;
+                        marker.Render.SetBackgroundColor('g');
+                    }
+                }
+                if (signPost.CurrentCell != signPostCell)
+                {
+                    signPost.DirectMoveTo(signPostCell, Forced: true, IgnoreCombat: true, IgnoreGravity: true);
+                    ThisMod.Warn($"Had to move {nameof(signPost)} into {nameof(signPostCell)}; unsure why...");
+                }
                 if (signPost.TryGetPart(out Chat chat))
                 {
                     string says = chat.Says.StartReplace()
@@ -152,10 +209,25 @@ namespace XRL.World.ZoneBuilders
                         .AddArgument("direction", Directions.GetExpandedDirection(Direction))
                         .ToString();
                     Log($"{nameof(says)}: {says}", Indent: 2);
-                    chat.Says = Grammar.Obfuscate(says, (int)Math.Floor(Distance / 2.0), 75);
+                    chat.Says = Grammar.Obfuscate(says, 5 + (int)Math.Floor(Distance / 2.0), 75);
+                }
+                break;
+            }
+
+            if (DoMarking)
+            {
+                foreach ((var signPostCell, _) in ballBag)
+                {
+                    if (signPostCell.AddObject("RandomFlower") is GameObject marker)
+                    {
+                        marker.Render.RenderLayer = 11;
+                        marker.Render.SetBackgroundColor('b');
+                    }
                 }
             }
-            else
+
+            if (signPost == null
+                || !GameObject.Validate(ref signPost))
             {
                 ThisMod.Warn($"Failed to find cell eligeble for NearbyVillageSign");
                 return false;
@@ -163,7 +235,9 @@ namespace XRL.World.ZoneBuilders
             return true;
         }
 
-        private void Log(string Message, int Indent = 0)
+        private static bool DoLogging = true;
+        private static bool DoMarking = false;
+        private static void Log(string Message, int Indent = 0)
         {
             if (!DoLogging)
                 return;

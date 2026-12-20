@@ -22,13 +22,43 @@ namespace XRL.Modules.Origins
         public string Description;
 
         private Effect _EffectInstance;
-        public Effect EffectInstance => _EffectInstance ??= GetEffect(Effect, Tier, Pass);
+        public Effect EffectInstance => _EffectInstance ??= GetEffect(Effect, Tier);
 
         public bool PlayerOwnsEffect;
 
         public int Tier;
 
-        public readonly StringMap<string> Pass = new();
+        public Properties Properties;
+
+        private StringMap<string> _Pass;
+        public string Pass
+        {
+            set
+            {
+                if (value == null)
+                    return;
+
+                _Pass ??= new();
+                if (value.Split('\n') is string[] entries)
+                {
+                    foreach (var entry in entries)
+                    {
+                        if (entry.Split(";;") is string[] parts
+                            && parts.Length == 2)
+                        {
+                            _Pass[parts[0]] = parts[1];
+                        }
+                    }
+                }
+                else
+                {
+                    if (value.Split(";;") is string[] parts
+                        && parts.Length == 2)
+                        _Pass[parts[0]] = parts[1];
+                }
+                return;
+            }
+        }
 
         private static bool TrySetFieldToParsedValue(
             Effect FX,
@@ -58,7 +88,6 @@ namespace XRL.Modules.Origins
         public static bool TryGetEffect(
             string Name,
             int Tier,
-            StringMap<string> Pass,
             out Effect Effect
             )
         {
@@ -72,6 +101,12 @@ namespace XRL.Modules.Origins
             if (Activator.CreateInstance(effectType) is not Effect effect)
                 return false;
 
+            if (effect.GetType().GetMethod(nameof(ITierInitialized.Initialize), new Type[] { typeof(int) }) is MethodInfo initializeMethod
+                && initializeMethod.GetParameters() is ParameterInfo[] parameters
+                && parameters.Length == 1
+                && parameters[0].ParameterType == typeof(int))
+                initializeMethod.Invoke(effect, new object[] { World.Capabilities.Tier.Constrain(Tier) });
+            else
             if (effect is ITierInitialized tierInitializedEffect)
                 tierInitializedEffect.Initialize(World.Capabilities.Tier.Constrain(Tier));
 
@@ -79,21 +114,23 @@ namespace XRL.Modules.Origins
             return true;
         }
 
-        public static Effect GetEffect(string Name, int Tier, StringMap<string> Pass)
-            => TryGetEffect(Name, Tier, Pass, out var effect)
+        public static Effect GetEffect(string Name, int Tier)
+            => TryGetEffect(Name, Tier, out var effect)
             ? effect
             : null
             ;
 
-        public void TryPassArgsToEffect()
+        public void TryPassArgsToEffect(Effect EffectInstance)
         {
             if (EffectInstance == null)
                 return;
 
             var effectType = EffectInstance.GetType();
-            foreach (var entry in Pass)
+            Log($"{nameof(TryPassArgsToEffect)}, {nameof(Effect)}: {Effect}, {nameof(Pass)}: {(_Pass?.Count)?.ToString() ?? "null"}");
+            foreach (var entry in _Pass ?? Enumerable.Empty<KeyValuePair<string, string>>())
             {
                 string fieldName = entry.Key;
+                Log($"{nameof(fieldName)}: {fieldName}, value: {entry.Value}", Indent: 1);
                 if (effectType.GetField(fieldName) is not FieldInfo field)
                 {
                     ThisMod.Warn($"{effectType} does not have field {fieldName}");
@@ -110,9 +147,12 @@ namespace XRL.Modules.Origins
 
                 bool getModule = false;
                 object state = this;
+
+                Log($"Parsing value...", Indent: 2);
                 while (!chainRack.IsNullOrEmpty()
                     && chainRack.TakeAt(0) is string link)
                 {
+                    Log($"{nameof(link)}: {link}", Indent: 3);
                     if (getModule == true)
                     {
                         if (state is not OriginModule moduleState
@@ -195,6 +235,25 @@ namespace XRL.Modules.Origins
             return base.ModifyDescription(Description);
         }
 
+        public Effect ApplyEffect(GameObject Object)
+        {
+            var originalEffect = EffectInstance;
+            _EffectInstance = null;
+            TryPassArgsToEffect(EffectInstance);
+
+            if (EffectInstance == null)
+                ThisMod.Warn($"{nameof(UD_StartWithEffect)} failed to instantiate effect: {Effect}");
+            else
+            if (!Object.ForceApplyEffect(EffectInstance, PlayerOwnsEffect ? Object : null))
+                ThisMod.Warn($"{nameof(UD_StartWithEffect)} failed to force apply effect: {EffectInstance.DisplayName.Strip()}");
+
+            var appliedEffect = EffectInstance;
+
+            _EffectInstance = originalEffect;
+
+            return appliedEffect;
+        }
+
         public override bool HandleActiveEvent(EmbarkEvent E)
         {
             if (E.EventID == QudGameBootModule.BOOTEVENT_AFTERBOOTPLAYEROBJECT
@@ -202,13 +261,7 @@ namespace XRL.Modules.Origins
                 && !Effect.IsNullOrEmpty()
                 && !player.HasEffect(Effect))
             {
-                TryPassArgsToEffect();
-
-                if (EffectInstance == null)
-                    ThisMod.Warn($"{nameof(UD_StartWithEffect)} failed to instantiate effect: {Effect}");
-                else
-                if (!player.ForceApplyEffect(EffectInstance, PlayerOwnsEffect ? player : null))
-                    ThisMod.Warn($"{nameof(UD_StartWithEffect)} failed to force apply effect: {EffectInstance.DisplayName.Strip()}");
+                ApplyEffect(player);
             }
             return base.HandleActiveEvent(E);
         }
@@ -231,6 +284,18 @@ namespace XRL.Modules.Origins
                     ThisMod.Warn($"{nameof(UD_StartWithEffect)} failed to force apply effect: {EffectInstance.DisplayName.Strip()}");
             }
             return base.HandleEvent(E);
+        }
+
+        private static bool DoLogging = true;
+        private static void Log(string Message, int Indent = 0)
+        {
+            if (!DoLogging)
+                return;
+
+            string indent = "";
+            for (int i = 0; i < Indent * 2; i++)
+                indent += " ";
+            UnityEngine.Debug.Log($"{indent}{Message}"); ;
         }
     }
 }

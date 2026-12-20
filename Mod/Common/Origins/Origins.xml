@@ -30,7 +30,7 @@
       <tier>6</tier>
       <description>Start =effect.name=. You can't fast travel and {{Y|must}} ask for directions.</description>
       <pass>
-        <item Key="Destination" Value="Module.RandomWilds.Info.zoneLocation" />
+        Destination;;Module.RandomWilds.Info.zoneLocation
       </pass>
     </module>
     <module Name="UD_SignpostRoadToVillage" />

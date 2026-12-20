@@ -3,15 +3,20 @@ using System.Collections.Generic;
 
 using Genkit;
 
+using XRL.World.Conversations.Parts;
+
 namespace XRL.World.Effects
 {
     [Serializable]
-    public class UD_VeryLost : Lost
+    public class UD_VeryLost : Lost, ITierInitialized
     {
         public int ChanceDirectionsClears = 100;
 
         [NonSerialized]
         public readonly HashSet<int> FailedDirections = new();
+
+        [NonSerialized]
+        public readonly HashSet<int> NoComprende = new();
 
         public Location2D Destination;
         public string DestinationZone;
@@ -40,21 +45,39 @@ namespace XRL.World.Effects
         public override void Write(GameObject Basis, SerializationWriter Writer)
         {
             base.Write(Basis, Writer);
+
             Writer.WriteOptimized(FailedDirections.Count);
             foreach (var item in FailedDirections)
+                Writer.WriteOptimized(item);
+
+            Writer.WriteOptimized(NoComprende.Count);
+            foreach (var item in NoComprende)
                 Writer.WriteOptimized(item);
         }
 
         public override void Read(GameObject Basis, SerializationReader Reader)
         {
             base.Read(Basis, Reader);
+
             var failedDirectionsCount = Reader.ReadOptimizedInt32();
             for (int i = 0; i < failedDirectionsCount; i++)
                 FailedDirections.Add(Reader.ReadOptimizedInt32());
+
+            var noComprende = Reader.ReadOptimizedInt32();
+            for (int i = 0; i < noComprende; i++)
+                NoComprende.Add(Reader.ReadOptimizedInt32());
         }
 
+        void ITierInitialized.Initialize(int Tier)
+            => Initialize(Tier)
+            ;
+
         public new void Initialize(int Tier)
-            => ChanceDirectionsClears = Tier switch
+        {
+            base.Initialize(Tier);
+
+            Log($"{nameof(UD_VeryLost)}.{nameof(Initialize)}");
+            ChanceDirectionsClears = Tier switch
             {
                 8 => 2,
                 7 => 5,
@@ -64,8 +87,8 @@ namespace XRL.World.Effects
                 3 => 67,
                 2 => 75,
                 _ => 100
-            }
-            ;
+            };
+        }
 
         public override void Applied(GameObject Object)
         {
@@ -96,6 +119,12 @@ namespace XRL.World.Effects
                 DestinationZone = ZoneID.Assemble(World, Destination);
         }
 
+        public override void Register(GameObject Object, IEventRegistrar Registrar)
+        {
+            base.Register(Object, Registrar);
+            Registrar.Register(UD_CheckAllLosts.CanClearEventID);
+        }
+
         public override bool WantEvent(int ID, int cascade)
             => base.WantEvent(ID, cascade)
             || ID == EnteredCellEvent.ID
@@ -123,5 +152,52 @@ namespace XRL.World.Effects
             => E.Type?.IsAssignableFrom(GetType()) is not true
             && base.HandleEvent(E)
             ;
+
+        public override bool FireEvent(Event E)
+        {
+            if (E.ID == UD_CheckAllLosts.CanClearEventID)
+            {
+                Log($"{nameof(UD_VeryLost)}.{nameof(FireEvent)}({nameof(E.ID)}: {UD_CheckAllLosts.CanClearEventID})", Indent: 3);
+                Log($"Speaker: {E.GetGameObjectParameter("Speaker")?.DebugName ?? "MISSING_SPEAKER"}", Indent: 4);
+                Log($"Listener: {E.GetGameObjectParameter("Listener")?.DebugName ?? "MISSING_LISTENER"}", Indent: 4);
+                Log($"{nameof(DestinationZone)}: {DestinationZone ?? "NO_DESTINATION"}", Indent: 4);
+                if (E.GetParameter<UD_VeryLost>(nameof(Lost)) == this
+                    && E.TryGetGameObjectParameter("Speaker", out var speaker)
+                    && E.TryGetGameObjectParameter("Listener", out var listener)
+                    && listener == Object
+                    && DestinationZone != speaker.CurrentZone.ZoneID)
+                {
+                    if (FailedDirections.Contains(speaker.BaseID))
+                    {
+                        E.SetParameter(
+                            Name: nameof(UD_CheckAllLosts.StillSomewhatLost),
+                            Value: "=listener.name= still can't make sense of the directions =speaker.t= gave =listener.subjective=.");
+
+                        if (!NoComprende.Add(speaker.BaseID))
+                            E.SetSilent(true);
+
+                        return false;
+                    }
+                    if (!ChanceDirectionsClears.ChanceIn(100))
+                    {
+                        FailedDirections.Add(speaker.BaseID);
+                        return false;
+                    }
+                }
+            }
+            return base.FireEvent(E);
+        }
+
+        private static bool DoLogging = true;
+        private static void Log(string Message, int Indent = 0)
+        {
+            if (!DoLogging)
+                return;
+
+            string indent = "";
+            for (int i = 0; i < Indent * 2; i++)
+                indent += " ";
+            UnityEngine.Debug.Log($"{indent}{Message}"); ;
+        }
     }
 }
