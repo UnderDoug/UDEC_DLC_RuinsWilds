@@ -20,7 +20,8 @@
   
   <object Name="UDEC NearbyVillageSign N" Inherits="UDEC NearbyVillageSign">
     <part Name="Render" Tile="Items/sign_north1.png" ColorString="&amp;w" DetailColor="y" TileColor="&amp;w" />
-    <builder Name="RandomTile" Tiles="Items/sign_north1.png,Items/sign_north2.png" />
+    <builder Name="RandomTile"
+             Tiles="Items/sign_north1.png,Items/sign_north2.png,Items/sign_north1.png,Items/sign_north2.png,Items/sign_north4.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   <object Name="UDEC NearbyVillageSign N Dilapidated" Inherits="UDEC NearbyVillageSign N">
@@ -32,7 +33,8 @@
   
   <object Name="UDEC NearbyVillageSign E" Inherits="UDEC NearbyVillageSign">
     <part Name="Render" Tile="Items/sign_east1.png" ColorString="&amp;w" DetailColor="y" TileColor="&amp;w" />
-    <builder Name="RandomTile" Tiles="Items/sign_east1.png,Items/sign_east2.png" />
+    <builder Name="RandomTile" Tiles="Items/sign_east1.png,Items/sign_east2.png,Items/sign_east1.png,Items/sign_east2.png,
+            Items/sign_east1.png,Items/sign_east2.png,Items/sign_east3.png,Items/sign_east4.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   <object Name="UDEC NearbyVillageSign E Dilapidated" Inherits="UDEC NearbyVillageSign E">
@@ -44,7 +46,8 @@
   
   <object Name="UDEC NearbyVillageSign S" Inherits="UDEC NearbyVillageSign">
     <part Name="Render" Tile="Items/sign_south1.png" ColorString="&amp;w" DetailColor="y" TileColor="&amp;w" />
-    <builder Name="RandomTile" Tiles="Items/sign_south1.png,Items/sign_south2.png" />
+    <builder Name="RandomTile" Tiles="Items/sign_south1.png,Items/sign_south2.png,Items/sign_south1.png,Items/sign_south2.png,
+             Items/sign_south1.png,Items/sign_south2.png,Items/sign_south3.png,Items/sign_south4.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   <object Name="UDEC NearbyVillageSign S Dilapidated" Inherits="UDEC NearbyVillageSign S">
@@ -56,7 +59,8 @@
   
   <object Name="UDEC NearbyVillageSign W" Inherits="UDEC NearbyVillageSign">
     <part Name="Render" Tile="Items/sign_west1.png" ColorString="&amp;w" DetailColor="y" TileColor="&amp;w" />
-    <builder Name="RandomTile" Tiles="Items/sign_west1.png,Items/sign_west2.png" />
+    <builder Name="RandomTile" Tiles="Items/sign_west1.png,Items/sign_west2.png,Items/sign_west1.png,Items/sign_west2.png,
+             Items/sign_west1.png,Items/sign_west3.png,Items/sign_west4.png,Items/sign_west4.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   <object Name="UDEC NearbyVillageSign W Dilapidated" Inherits="UDEC NearbyVillageSign W">
