@@ -10,7 +10,8 @@
        
    -->
   <object Name="UDEC NearbyVillageSign" Inherits="Sign">
-    <part Name="Render" DisplayName="road marker" />
+    <part Name="Render" DisplayName="road marker"
+          ColorString="&amp;w" TileColor="&amp;w" DetailColor="y" />
     <part Name="Chat" Says="road to =village.name=, head =direction=" />
     <part Name="Interesting" Radius="1"/>
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
@@ -19,50 +20,50 @@
   </object>
   
   <object Name="UDEC NearbyVillageSign N" Inherits="UDEC NearbyVillageSign">
-    <part Name="Render" Tile="Items/sign_north1.png" ColorString="&amp;w" DetailColor="y" TileColor="&amp;w" />
-    <builder Name="RandomTile" Tiles="Items/sign_north1.png,Items/sign_north2.png" />
+    <part Name="Render" Tile="Items/roadmarker_north1.png" />
+    <builder Name="RandomTile" Tiles="Items/roadmarker_north1.png,Items/roadmarker_north2.png,Items/roadmarker_north3.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   <object Name="UDEC NearbyVillageSign N Dilapidated" Inherits="UDEC NearbyVillageSign N">
     <part Name="Render" DisplayName="dilapidated road marker"
-          Tile="Items/sign_north3.png" DetailColor="K" />
-    <builder Name="RandomTile" Tiles="Items/sign_north3.png,Items/sign_north4.png" />
+          Tile="Items/rundown_roadmarker_north1.png" DetailColor="K" />
+    <builder Name="RandomTile" Tiles="Items/rundown_roadmarker_north1.png,Items/rundown_roadmarker_north2.png,Items/rundown_roadmarker_north3.png,Items/rundown_roadmarker_north4.png,Items/rundown_roadmarker_north5.png,Items/rundown_roadmarker_north6.png,Items/rundown_roadmarker_north7.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   
   <object Name="UDEC NearbyVillageSign E" Inherits="UDEC NearbyVillageSign">
-    <part Name="Render" Tile="Items/sign_east1.png" ColorString="&amp;w" DetailColor="y" TileColor="&amp;w" />
-    <builder Name="RandomTile" Tiles="Items/sign_east1.png,Items/sign_east2.png" />
+    <part Name="Render" Tile="Items/roadmarker_east1.png" />
+    <builder Name="RandomTile" Tiles="Items/roadmarker_east1.png,Items/roadmarker_east2.png,Items/roadmarker_east3.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   <object Name="UDEC NearbyVillageSign E Dilapidated" Inherits="UDEC NearbyVillageSign E">
     <part Name="Render" DisplayName="dilapidated road marker"
-          Tile="Items/sign_east3.png" DetailColor="K" />
-    <builder Name="RandomTile" Tiles="Items/sign_east3.png,Items/sign_east4.png" />
+          Tile="Items/rundown_roadmarker_east1.png" DetailColor="K" />
+    <builder Name="RandomTile" Tiles="Items/rundown_roadmarker_east1.png,Items/rundown_roadmarker_east2.png,Items/rundown_roadmarker_east3.png,Items/rundown_roadmarker_east4.png,Items/rundown_roadmarker_east5.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   
   <object Name="UDEC NearbyVillageSign S" Inherits="UDEC NearbyVillageSign">
-    <part Name="Render" Tile="Items/sign_south1.png" ColorString="&amp;w" DetailColor="y" TileColor="&amp;w" />
-    <builder Name="RandomTile" Tiles="Items/sign_south1.png,Items/sign_south2.png" />
+    <part Name="Render" Tile="Items/roadmarker_south1.png" />
+    <builder Name="RandomTile" Tiles="Items/roadmarker_south1.png,Items/roadmarker_south2.png,Items/roadmarker_south3.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   <object Name="UDEC NearbyVillageSign S Dilapidated" Inherits="UDEC NearbyVillageSign S">
     <part Name="Render" DisplayName="dilapidated road marker"
-          Tile="Items/sign_south3.png" DetailColor="K" />
-    <builder Name="RandomTile" Tiles="Items/sign_south3.png,Items/sign_south4.png" />
+          Tile="Items/rundown_roadmarker_south1.png" DetailColor="K" />
+    <builder Name="RandomTile" Tiles="Items/rundown_roadmarker_south1.png,Items/rundown_roadmarker_south2.png,Items/rundown_roadmarker_south3.png,Items/rundown_roadmarker_south4.png,Items/rundown_roadmarker_south5.png,Items/rundown_roadmarker_south6.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   
   <object Name="UDEC NearbyVillageSign W" Inherits="UDEC NearbyVillageSign">
-    <part Name="Render" Tile="Items/sign_west1.png" ColorString="&amp;w" DetailColor="y" TileColor="&amp;w" />
-    <builder Name="RandomTile" Tiles="Items/sign_west1.png,Items/sign_west2.png" />
+    <part Name="Render" Tile="Items/roadmarker_west1.png" />
+    <builder Name="RandomTile" Tiles="Items/roadmarker_west1.png,Items/roadmarker_west2.png,Items/roadmarker_west3.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   <object Name="UDEC NearbyVillageSign W Dilapidated" Inherits="UDEC NearbyVillageSign W">
     <part Name="Render" DisplayName="dilapidated road marker"
-          Tile="Items/sign_west3.png" DetailColor="K" />
-    <builder Name="RandomTile" Tiles="Items/sign_west3.png,Items/sign_west4.png" />
+          Tile="Items/rundown_roadmarker_west1.png" DetailColor="K" />
+    <builder Name="RandomTile" Tiles="Items/rundown_roadmarker_west1.png,Items/rundown_roadmarker_west2.png,Items/rundown_roadmarker_west3.png,Items/rundown_roadmarker_west4.png,Items/rundown_roadmarker_west4.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
   
