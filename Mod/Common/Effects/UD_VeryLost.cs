@@ -72,22 +72,20 @@ namespace XRL.World.Effects
             => Initialize(Tier)
             ;
 
+        // f(x) = (x/a)^(-bx)+c
+        // where a =  1.2
+        // where b =  0.2
+        // where c = -0.04
+        private static int EscalatingReturns(int Input)
+            => (int)Math.Ceiling(100.0 * (Math.Round(Math.Pow(Input / 1.2, -0.2 * Input), 2) + -0.04))
+            ;
+
         public new void Initialize(int Tier)
         {
             base.Initialize(Tier);
 
             Log($"{nameof(UD_VeryLost)}.{nameof(Initialize)}");
-            ChanceDirectionsClears = Tier switch
-            {
-                8 => 2,
-                7 => 5,
-                6 => 17,
-                5 => 33,
-                4 => 50,
-                3 => 67,
-                2 => 75,
-                _ => 100
-            };
+            ChanceDirectionsClears = EscalatingReturns(Tier);
         }
 
         public override void Applied(GameObject Object)
@@ -129,6 +127,7 @@ namespace XRL.World.Effects
             => base.WantEvent(ID, cascade)
             || ID == EnteredCellEvent.ID
             || ID == CanApplyEffectEvent.ID
+            || ID == GetDebugInternalsEvent.ID
             ;
 
         public override bool HandleEvent(GetDisplayNameEvent E)
@@ -158,8 +157,8 @@ namespace XRL.World.Effects
             if (E.ID == UD_CheckAllLosts.CanClearEventID)
             {
                 Log($"{nameof(UD_VeryLost)}.{nameof(FireEvent)}({nameof(E.ID)}: {UD_CheckAllLosts.CanClearEventID})", Indent: 3);
-                Log($"Speaker: {E.GetGameObjectParameter("Speaker")?.DebugName ?? "MISSING_SPEAKER"}", Indent: 4);
                 Log($"Listener: {E.GetGameObjectParameter("Listener")?.DebugName ?? "MISSING_LISTENER"}", Indent: 4);
+                Log($"Speaker: {E.GetGameObjectParameter("Speaker")?.DebugName ?? "MISSING_SPEAKER"}", Indent: 4);
                 Log($"{nameof(DestinationZone)}: {DestinationZone ?? "NO_DESTINATION"}", Indent: 4);
                 Log($"{nameof(ChanceDirectionsClears)}: {ChanceDirectionsClears}", Indent: 4);
                 if (E.GetParameter<UD_VeryLost>(nameof(Lost)) == this
@@ -187,6 +186,15 @@ namespace XRL.World.Effects
                 }
             }
             return base.FireEvent(E);
+        }
+
+        public override bool HandleEvent(GetDebugInternalsEvent E)
+        {
+            E.AddEntry(this, nameof(ChanceDirectionsClears), ChanceDirectionsClears);
+            E.AddEntry(this, nameof(DestinationZone), DestinationZone);
+            E.AddEntry(this, nameof(FailedDirections), (FailedDirections?.Count)?.ToString() ?? "null");
+            E.AddEntry(this, nameof(NoComprende), (NoComprende?.Count)?.ToString() ?? "null");
+            return base.HandleEvent(E);
         }
 
         private static bool DoLogging = true;

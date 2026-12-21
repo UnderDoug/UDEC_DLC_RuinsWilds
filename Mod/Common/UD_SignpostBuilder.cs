@@ -109,7 +109,7 @@ namespace XRL.World.ZoneBuilders
                 Bag[Cell] = 0;
 
             int distance = Math.Abs(Cell.DistanceTo(FocalPoint));
-            int weight = Math.Max(1, distance == 0 ? 100 : (int)((1.0 / distance) * 100.0));
+            int weight = Math.Max(1, (int)Math.Ceiling(Math.Round(Math.Pow(distance + 1, -0.5) * 1000.0, 2)));
             Log($"{nameof(Cell)}: {Cell.Location}, {nameof(distance)}: {distance}, {nameof(weight)}: {weight}", Indent: 3);
             Bag[Cell] = Math.Max(Bag[Cell], weight);
         }
@@ -124,14 +124,14 @@ namespace XRL.World.ZoneBuilders
 
             Log($"{nameof(roadEdges)}: {roadEdges.Count}", Indent: 1);
             var ballBag = new Dictionary<Cell, int>();
-            var focalPoint = FocalPointByDirection.GetValue(IsCrossRoad ? "." : Direction, Location2D.Get(39, 12));
+            var focalPoint = FocalPointByDirection.GetValue(IsCrossRoad || true ? "." : Direction, Location2D.Get(39, 12));
             var focalPointCell = Z.GetCell(focalPoint);
             Log($"{nameof(focalPoint)}: {focalPoint}", Indent: 1);
             Log($"cells:", Indent: 1);
             foreach (var cell in roadEdges)
             {
                 Log($"{nameof(cell)}: {cell.Location}", Indent: 2);
-                foreach (var adjacentCell in cell.GetAdjacentCells().Where(c => !IsRoad(c)))
+                foreach (var adjacentCell in cell.GetAdjacentCells().Where(c => !IsRoad(c) && !c.HasOpenLiquidVolume()))
                 {
                     adjacentCell.RemoveObjects(go => go.IsHostileTowards(The.Player) && !go.IsImportant());
 
@@ -235,7 +235,7 @@ namespace XRL.World.ZoneBuilders
             return true;
         }
 
-        private static bool DoLogging = false;
+        private static bool DoLogging = true;
         private static bool DoMarking = false;
         private static void Log(string Message, int Indent = 0)
         {

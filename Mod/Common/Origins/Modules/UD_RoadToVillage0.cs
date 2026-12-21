@@ -18,9 +18,11 @@ using XRL.World;
 using XRL.World.WorldBuilders;
 using XRL.World.ZoneBuilders;
 
+using Strings = XRL.Language.Strings;
+
 namespace XRL.Modules.Origins
 {
-    public class UD_SignpostRoadToVillage : OriginModule
+    public class UD_RoadToVillage0 : OriginModule
     {
         private static ModInfo ThisMod => ModManager.GetMod(typeof(UD_StartWithEffect).Assembly);
 
@@ -37,6 +39,13 @@ namespace XRL.Modules.Origins
         private ScopeDisposedList<Location2D> Path;
         private uint[,] RoadSystem => Builder?.RoadSystem;
         private string WorldID => Builder?.WorldZone?.ZoneID ?? "JoppaWorld";
+
+        public int? MinimumLength;
+        public bool GuaranteeFirstSignpost;
+        public int? SignpostChance;
+        public int? CrossroadSignpostChance;
+
+        public string Description;
 
         private RandomWilds GetRandomWildsModule()
             => Embark.GetOriginModules().FirstOrDefault(om => om is RandomWilds) as RandomWilds
@@ -94,7 +103,8 @@ namespace XRL.Modules.Origins
 
         private static ScopeDisposedList<Location2D> BuildRoadAsLoopErasedWalkToNetwork(
             Location2D Start,
-            Location2D End
+            Location2D End,
+            int? MinRoadLength = null
             )
         {
             var steps = ScopeDisposedList<Location2D>.GetFromPool();
@@ -112,7 +122,8 @@ namespace XRL.Modules.Origins
                 if (step == End)
                 {
                     steps.Add(step);
-                    if (steps.Count >= 15)
+                    if (MinRoadLength is int minRoadLength
+                        && steps.Count - 1 >= minRoadLength) // last item in list is destination, not step.
                         return steps;
 
                     stepsByDistance.Clear();
@@ -144,7 +155,10 @@ namespace XRL.Modules.Origins
                 }
                 currentStep++;
             }
-            return null;
+            return MinRoadLength != null
+                ? BuildRoadAsLoopErasedWalkToNetwork(Start, End, null)
+                : null
+                ;
         }
 
         private static void RequireRoadBuilderForSteps(
@@ -236,6 +250,58 @@ namespace XRL.Modules.Origins
                 ?.HasBit(JoppaWorldBuilder.ROAD_CROSSROAD) is true
             ;
 
+        public static bool ShouldPutSignpost(
+            int Step,
+            bool GuaranteeFirstSignpost,
+            bool IsCrossRoad,
+            int? CrossroadSignpostChance,
+            int? SignpostChance
+            )
+        {
+            if (GuaranteeFirstSignpost
+                && Step == 0)
+                return true;
+
+            if (IsCrossRoad
+                && CrossroadSignpostChance is int crossroadSignpostChance)
+                return If.Chance(crossroadSignpostChance);
+
+            if (SignpostChance is int signpostChance)
+                return If.Chance(signpostChance);
+
+            return false;
+        }
+
+        public override bool ModifyDescription(Rack<SortedLine> Description)
+        {
+            if (this.Description != string.Empty
+                && Origin.Modules.Any(m => typeof(RandomWilds).IsAssignableFrom(m.Class)))
+            {
+                var rB = Strings._T($"{nameof(UD_RoadToVillage0)} Origin", this.Description ?? "There is a road between your starting zone and the nearby village.")
+                    .AddArgument(
+                        Alias: nameof(GuaranteeFirstSignpost).InitLower(),
+                        Argument: GuaranteeFirstSignpost);
+
+                if (MinimumLength.HasValue)
+                    rB.AddArgument(
+                        Alias: nameof(MinimumLength).InitLower(),
+                        Argument: MinimumLength.GetValueOrDefault());
+
+                if (SignpostChance.HasValue)
+                    rB.AddArgument(
+                        Alias: nameof(SignpostChance).InitLower(),
+                        Argument: SignpostChance.GetValueOrDefault());
+
+                if (CrossroadSignpostChance.HasValue)
+                    rB.AddArgument(
+                        Alias: nameof(CrossroadSignpostChance).InitLower(),
+                        Argument: CrossroadSignpostChance.GetValueOrDefault());
+
+                Description.Add(new SortedLine(rB.ToString(), 200));
+            }
+            return base.ModifyDescription(Description);
+        }
+
         public override bool HandleActiveEvent(EmbarkEvent E)
         {
             if (E.EventID == QudGameBootModule.BOOTEVENT_AFTERBOOTPLAYEROBJECT
@@ -247,40 +313,53 @@ namespace XRL.Modules.Origins
             {
                 LayRoad(JoppaWorldBuilder.ROAD_SIZE_2);
 
+                if (Path == null)
+                {
+                    ThisMod.Warn($"{nameof(UD_RoadToVillage0)}.{nameof(HandleActiveEvent)}({nameof(EmbarkEvent)}) - {nameof(Path)} was null");
+                    return base.HandleActiveEvent(E);
+                }
+                int totalSteps = Path.Count - 1;
                 string stepsString = Path != null
                     ? "=number.things:step:steps="
                             .StartReplace()
-                            .AddArgument("number", Path.Count)
+                            .AddArgument("number", totalSteps)
                             .ToString()
                     : "null"
                     ;
-
                 MetricsManager.LogModInfo(ThisMod, $"{nameof(UD_SignpostBuilder)}, Path: {stepsString}");
-                for (int i = 0; i < Path.Count - 1; i++)
+                int paddingAmount = Path.Count.ToString().Length;
+                for (int i = 0; i < Path.Count; i++)
                 {
                     var step = Path[i];
-                    var directionToFollow = Path[i].DirectionTo(Path[i + 1]);
-                    var zoneID = Builder.ZoneIDFromXY(WorldID, step.X, step.Y);
                     bool isCrossRoad = IsCrossRoad(step);
+                    var zoneID = Builder.ZoneIDFromXY(WorldID, step.X, step.Y);
                     bool gotBuilder = false;
-                    if (i == 0
-                        || isCrossRoad
-                        || If.Chance("45"))
+                    string infix = " finish ";
+                    bool isFinal = i >= Path.Count - 1;
+                    if (!isFinal)
                     {
-                        var zoneBuilder = ZoneBuilderBlueprint.Get(
-                            Class: nameof(UD_SignpostBuilder),
-                            Key1: nameof(UD_SignpostBuilder.Direction), Value1: directionToFollow,
-                            Key2: nameof(Village), Value2: Village,
-                            Key3: nameof(UD_SignpostBuilder.Distance), Value3: Path.Count - 1 - i,
-                            Key4: nameof(UD_SignpostBuilder.TotalDistance), Value4: Path.Count - 1,
-                            Key5: nameof(UD_SignpostBuilder.IsCrossRoad), Value5: isCrossRoad);
+                        var directionToFollow = Path[i].DirectionTo(Path[i + 1]);
+                        if (ShouldPutSignpost(i, GuaranteeFirstSignpost, isCrossRoad, CrossroadSignpostChance, SignpostChance))
+                        {
+                            var zoneBuilder = ZoneBuilderBlueprint.Get(
+                                Class: nameof(UD_SignpostBuilder),
+                                Key1: nameof(UD_SignpostBuilder.Direction), Value1: directionToFollow,
+                                Key2: nameof(Village), Value2: Village,
+                                Key3: nameof(UD_SignpostBuilder.Distance), Value3: Path.Count - 1 - i,
+                                Key4: nameof(UD_SignpostBuilder.TotalDistance), Value4: totalSteps,
+                                Key5: nameof(UD_SignpostBuilder.IsCrossRoad), Value5: isCrossRoad);
 
-                        The.ZoneManager.RequireBuilderCollection(zoneID).Add(zoneBuilder, 7000);
-                        gotBuilder = true;
+                            The.ZoneManager.RequireBuilderCollection(zoneID).Add(zoneBuilder, 7000);
+                            gotBuilder = true;
+                        }
+                        infix = $" head {directionToFollow} ";
                     }
                     string builderString = gotBuilder ? "[P]" : "[-]";
+                    if (isFinal)
+                        builderString = "[V]";
+
                     string crossroad = isCrossRoad ? "[X]" : null;
-                    UnityEngine.Debug.Log($"  [{i.ToString().PadLeft(Path.Count, ' ')}] {zoneID} head {directionToFollow} {builderString}{crossroad}");
+                    UnityEngine.Debug.Log($"  [{i.ToString().PadLeft(paddingAmount, ' ')}] {zoneID}{infix}{builderString}{crossroad}");
                 }
                 Builder = null;
             }
@@ -298,7 +377,7 @@ namespace XRL.Modules.Origins
             if (Village != E.Village)
                 return base.HandleEvent(E);
 
-            string thisMethod = $"{nameof(UD_SignpostRoadToVillage)}.{nameof(HandleEvent)}({nameof(AfterGenerateVillageEvent)})";
+            string thisMethod = $"{nameof(UD_RoadToVillage0)}.{nameof(HandleEvent)}({nameof(AfterGenerateVillageEvent)})";
             if (Start == null)
             {
                 ThisMod.Error($"{thisMethod}: no {nameof(Start)} location.");
@@ -319,7 +398,7 @@ namespace XRL.Modules.Origins
             UnityEngine.Debug.Log($"{nameof(UD_SignpostBuilder)}: {nameof(Start)} [{Start}], {nameof(Village)} [{VillageLocation}]");
 
             Builder = joppaWorldBuilder;
-            Path = BuildRoadAsLoopErasedWalkToNetwork(Start, VillageLocation);
+            Path = BuildRoadAsLoopErasedWalkToNetwork(Start, VillageLocation, MinimumLength);
 
             return base.HandleEvent(E);
         }
