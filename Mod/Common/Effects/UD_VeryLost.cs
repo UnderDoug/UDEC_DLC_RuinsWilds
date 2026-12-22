@@ -72,20 +72,17 @@ namespace XRL.World.Effects
             => Initialize(Tier)
             ;
 
-        // f(x) = (x/a)^(-bx)+c
-        // where a =  1.2
-        // where b =  0.2
-        // where c = -0.04
-        private static int EscalatingReturns(int Input)
-            => (int)Math.Ceiling(100.0 * (Math.Round(Math.Pow(Input / 1.2, -0.2 * Input), 2) + -0.04))
-            ;
-
         public new void Initialize(int Tier)
         {
             base.Initialize(Tier);
 
             Log($"{nameof(UD_VeryLost)}.{nameof(Initialize)}");
-            ChanceDirectionsClears = EscalatingReturns(Tier);
+            const double A = 1.67;
+            const double MIN = 0.01;
+            const int TIER_MAX = Capabilities.Tier.MAXIMUM;
+            const int TIER_MIN = Capabilities.Tier.MINIMUM;
+            // f(x)=((8-x)^A)/(7^A)+0.01
+            ChanceDirectionsClears = (int)Math.Ceiling(100.0 * (Tier == TIER_MIN ? 1 : Math.Round(Math.Pow(TIER_MAX - Tier, A) / Math.Pow(TIER_MAX - 1, A), 2) + MIN));
         }
 
         public override void Applied(GameObject Object)
