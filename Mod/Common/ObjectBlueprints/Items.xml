@@ -8,6 +8,7 @@
     <part Name="Commerce" Value="100" />
     <part Name="MissileWeapon" WeaponAccuracy="6" />
     <part Name="EnergyAmmoLoader" ChargeUse="50" ProjectileObject="UDEC_CheapDefenseLaser" />
+    <part Name="EnergyCellSocket" SlottedChance="100" SlottedType="UDEC_FullSolarCell" />
     <part Name="PointDefense" IsPowerLoadSensitive="false" MaxRange="4" TargetExplosives="50" />
     <part Name="Examiner" Complexity="4" />
     <part Name="TinkerItem" Bits="02" CanBuild="false" />

@@ -7,7 +7,6 @@
     <region>Ruins</region>
     <description>
       <line>Random ruins in rough proximity to a village.</line>
-      <line>Start with a cheap point defense drone.</line>
     </description>
     <opening>
       <p>On the =day= of =month=, you emerge from deep within the chrome steeples and rusted archways that {{r|Qud's}} jungles strangle to the earth.</p>
@@ -68,6 +67,8 @@
       <entry Key="42" Tile="Terrain/tile_jungle1a.png" Foreground="g" Detail="G" />
     </grid>
     <item Blueprint="UDEC_CheapDrone" />
-    <item Blueprint="UDEC_FullSolarCell" />
+    <extras>
+      <line>Start with a cheap point defense drone.</line>
+    </extras>
   </origin>
 </origins>
