@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objects Encoding="utf-8">
+
+  <object Name="UDEC_CheapDrone" Inherits="Point-Defense Drone">
+      <part Name="Render" DisplayName="cheap point-defense drone" />
+      <part Name="Description" Short="It's a robotic eye embellished with tacky antenna lashes. A barrel pokes out from its pupil and vibrates. The inner lid is distressingly articulated, allowing the drone to scan for incoming projectiles and attempt to shoot them down with laser light. It doesn't work quite as well as advertised." />
+      <part Name="Commerce" Value="100" />
+      <part Name="MissileWeapon" Skill="Pistol" AmmoChar="&amp;B&#15;" RangeIncrement="3" ShotsPerAction="1" AmmoPerAction="1" ShotsPerAnimation="1" AnimationDelay="7" WeaponAccuracy="6" NoWildfire="true" EnergyCost="0" FiresManually="false" />
+      <part Name="EnergyAmmoLoader" ChargeUse="50" ProjectileObject="UDEC_CheapDefenseLaser" />
+      <part Name="PointDefense" ChargeUse="1" MinRange="2" MaxRange="4" TargetExplosives="50" TargetThrownWeapons="90" TargetArrows="70" TargetSlugs="40" TargetEnergy="0" />
+      <part Name="PoweredFloating" ChargeUse="1" />
+      <part Name="Examiner" Complexity="4" Difficulty="2" />
+      <part Name="TinkerItem" Bits="02" CanDisassemble="true" CanBuild="true" />
+      <tag Name="MissileFireSound" Value="Sounds/Missile/Fires/Pistols/sfx_missile_laserPistol_fire" />
+      <tag Name="Tier" Value="3" />
+  </object>
+
+  <object Name="UDEC_CheapDefenseLaser" Inherits="ProjectilePointDefenseLaser">
+      <tag Name="ProjectileVFXConfiguration" Value="duration::0.25;;beamColor0::#b366ff" />
+  </object>
+
+  <object Name="UDEC_FullSolarCell" Inherits="Solar Cell">
+      <part Name="TinkerItem" SubstituteBlueprint="Solar Cell" />
+      <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+      <tag Name="NoSparkingQuest" Value="*noinherit" />
+  </object>
+
+</objects>
