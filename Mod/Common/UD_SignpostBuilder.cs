@@ -162,8 +162,10 @@ namespace XRL.World.ZoneBuilders
                 int dilapidatedChance = (int)(100.0 * (Distance / (TotalDistance + 1.0)));
                 string dilapidated = null;
 
-                if (Distance == TotalDistance
-                    || dilapidatedChance.ChanceIn(100))
+                bool isDilapidated = Distance == TotalDistance
+                    || dilapidatedChance.ChanceIn(100);
+
+                if (isDilapidated)
                     dilapidated = " Dilapidated";
 
                 if (Distance == 1)
@@ -207,9 +209,13 @@ namespace XRL.World.ZoneBuilders
                     string says = chat.Says.StartReplace()
                         .AddArgument("village.name", Village.Name)
                         .AddArgument("direction", Directions.GetExpandedDirection(Direction))
+                        .AddArgument("arrow", Directions.GetArrowForDirection(Direction))
                         .ToString();
                     Log($"{nameof(says)}: {says}", Indent: 2);
-                    chat.Says = Grammar.Obfuscate(says, 5 + (int)Math.Floor(Distance / 2.0), 75);
+                    chat.Says = isDilapidated
+                        ? Grammar.Obfuscate(says, 5 + (int)Math.Floor(Distance / 2.0), 75)
+                        : says
+                        ;
                 }
                 break;
             }
