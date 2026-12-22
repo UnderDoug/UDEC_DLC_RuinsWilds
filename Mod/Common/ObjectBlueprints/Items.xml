@@ -13,6 +13,7 @@
     <part Name="Examiner" Complexity="4" />
     <part Name="TinkerItem" Bits="02" CanBuild="false" />
     <tag Name="Tier" Value="3" />
+    <tag Name="NoModOverloaded" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
     <tag Name="NoSparkingQuest" Value="*noinherit" />
   </object>
