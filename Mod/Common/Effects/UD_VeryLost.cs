@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 using Genkit;
 
+using XRL.Formatting;
 using XRL.World.Conversations.Parts;
 
 namespace XRL.World.Effects
@@ -18,6 +19,7 @@ namespace XRL.World.Effects
         [NonSerialized]
         public readonly HashSet<int> NoComprende = new();
 
+        [Copy(CopyType.Value)]
         public Location2D Destination;
         public string DestinationZone;
 
