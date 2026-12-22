@@ -3,7 +3,7 @@
 
   <object Name="UDEC_CheapDrone" Inherits="Point-Defense Drone">
     <part Name="Render" DisplayName="cheap point-defense drone"
-          ColorString="&amp;c" DetailColor="w"/>
+          ColorString="&amp;w" DetailColor="W"/>
     <part Name="Description" Short="It's a robotic eye embellished with tacky antenna lashes. A barrel pokes out from its pupil and vibrates. The inner lid is distressingly articulated, allowing the drone to scan for incoming projectiles and attempt to shoot them down with laser light. It doesn't work quite as well as advertised." />
     <part Name="Commerce" Value="100" />
     <part Name="MissileWeapon" WeaponAccuracy="6" />
