@@ -12,7 +12,7 @@
   <object Name="UDEC NearbyVillageSign" Inherits="Sign">
     <part Name="Render" DisplayName="road marker"
           ColorString="&amp;w" TileColor="&amp;w" DetailColor="y" />
-    <part Name="Description" Short="Here is a waystone of old -- albeit in concept alone; this one's builders distilled the guidance of groundfast rock into wood-fixed wood and dabs of paint. Here =subject.subjective= =subject.verb:stand:afterpronoun= at attention with straight-routed letters and smooth planes, bearing out the same duty as =subject.possessive= spiritual ancestors: to say, *this* is the path, but to what end?" />
+    <part Name="Description" Short="Here is a waystone of old -- albeit in concept alone; this one's builders distilled the guidance of groundfast rock into wood-fixed wood and dabs of paint. Here =subject.subjective= =subject.verb:stand:afterpronoun= at attention with straight-routed letters and smooth planes, bearing out the same duty as =subject.possessive= spiritual ancestors: to say, {{Y|this}} is the path, but to what end?" />
     <part Name="Physics" Weight="35" />
     <part Name="Chat" Says="road to =village.name=, =arrow= head =direction=" />
     <part Name="WantToAutoexplore" AdjacentAction="Look" TriggeredEvent="AfterLookedAt" Override="true" />
