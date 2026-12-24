@@ -23,6 +23,11 @@ namespace XRL.World.Effects
         public Location2D Destination;
         public string DestinationZone;
 
+        public string StartLocation;
+
+        public bool AnySettlementCountsAsDestination;
+        public bool RequireHeroOrMerchantOutsideSettlements;
+
         public UD_VeryLost()
             : base()
         {
@@ -77,8 +82,6 @@ namespace XRL.World.Effects
         public new void Initialize(int Tier)
         {
             base.Initialize(Tier);
-
-            Log($"{nameof(UD_VeryLost)}.{nameof(Initialize)}");
             const double A = 1.67;
             const double MIN = 0.01;
             const int TIER_MAX = Capabilities.Tier.MAXIMUM;
@@ -114,6 +117,41 @@ namespace XRL.World.Effects
             if (Destination != null
                 && !World.IsNullOrEmpty())
                 DestinationZone = ZoneID.Assemble(World, Destination);
+        }
+
+        public bool ZoneIsAnySettlement(Zone Zone)
+            => Zone.HasZoneProperty("villageEntityId")
+            || (Zone.IsCheckpoint()
+                && StartLocation != Zone.ZoneID)
+            ;
+
+        public bool CheckChanceOverride(
+            GameObject Listener,
+            GameObject Speaker,
+            out int ChanceOverride // just in case we want to alter the chance instead of bypass it.
+            )
+        {
+            ChanceOverride = ChanceDirectionsClears;
+            if (Listener?.CurrentZone is not Zone zone)
+                return false;
+
+            if (DestinationZone == zone.ZoneID)
+                return true;
+
+            if (!AnySettlementCountsAsDestination)
+                return false;
+
+            if (!ZoneIsAnySettlement(zone))
+            {
+                if (RequireHeroOrMerchantOutsideSettlements
+                    && !Speaker.IsHero()
+                    && !Speaker.IsMerchant())
+                    ChanceOverride = 0;
+
+                return false;
+            }
+
+            return true;
         }
 
         public override void Register(GameObject Object, IEventRegistrar Registrar)
@@ -164,8 +202,14 @@ namespace XRL.World.Effects
                     && E.TryGetGameObjectParameter("Speaker", out var speaker)
                     && E.TryGetGameObjectParameter("Listener", out var listener)
                     && listener == Object
-                    && DestinationZone != speaker.CurrentZone.ZoneID)
+                    && !CheckChanceOverride(listener, speaker, out var chanceDirectionsClears))
                 {
+                    if (chanceDirectionsClears <= 0)
+                    {
+                        E.SetSilent(true);
+                        return false;
+                    }
+
                     if (FailedDirections.Contains(speaker.BaseID))
                     {
                         E.SetParameter(
@@ -177,7 +221,7 @@ namespace XRL.World.Effects
 
                         return false;
                     }
-                    if (!ChanceDirectionsClears.ChanceIn(100))
+                    if (!chanceDirectionsClears.ChanceIn(100))
                     {
                         FailedDirections.Add(speaker.BaseID);
                         return false;
@@ -196,7 +240,7 @@ namespace XRL.World.Effects
             return base.HandleEvent(E);
         }
 
-        private static bool DoLogging = true;
+        private static bool DoLogging = false;
         private static void Log(string Message, int Indent = 0)
         {
             if (!DoLogging)

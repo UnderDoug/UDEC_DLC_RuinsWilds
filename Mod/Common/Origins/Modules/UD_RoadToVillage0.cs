@@ -9,6 +9,7 @@ using HarmonyLib;
 
 using HistoryKit;
 
+using XRL.Blueprints;
 using XRL.CharacterBuilds.Qud;
 using XRL.CharacterCreation;
 using XRL.Collections;
@@ -45,7 +46,47 @@ namespace XRL.Modules.Origins
         public int? SignpostChance;
         public int? CrossroadSignpostChance;
 
-        public string Description;
+        public int DefaultDescriptionPriority = 1000;
+
+        private readonly StringMap<int> _Description = new()
+        {
+            { "There is a road between your starting zone and the nearby village.", 1000 }
+        };
+
+        protected string Description
+        {
+            set
+            {
+                _Description.Clear();
+                if (value.IsNullOrEmpty())
+                    return;
+
+                if (value.Split('\n') is string[] entries)
+                {
+                    foreach (var entry in entries)
+                    {
+                        if (entry.Split(";;") is string[] parts
+                            && parts.Length == 2
+                            && parts[0] is string line
+                            && int.TryParse(parts[1], out int priority))
+                            _Description[line] = priority;
+                        else
+                            _Description[entry] = DefaultDescriptionPriority;
+                    }
+                }
+                else
+                {
+                    if (value.Split(";;") is string[] parts
+                            && parts.Length == 2
+                            && parts[0] is string line
+                            && int.TryParse(parts[1], out int priority))
+                        _Description[line] = priority;
+                    else
+                        _Description[value] = DefaultDescriptionPriority;
+                }
+                return;
+            }
+        }
 
         private RandomWilds GetRandomWildsModule()
             => Embark.GetOriginModules().FirstOrDefault(om => om is RandomWilds) as RandomWilds
@@ -101,6 +142,20 @@ namespace XRL.Modules.Origins
             return nextStep;
         }
 
+        public static string GetStartingDirection(
+            Location2D Start,
+            Location2D End,
+            string Direction = null
+            )
+        {
+            Direction ??= Directions.GetRandomCardinalDirection();
+            if (Math.Abs(Start.Distance(End)) <= 9
+                && Direction == Start.DirectionTo(End))
+                Direction = Directions.CardinalDirectionList.Where(d => d != Direction).GetRandomElement();
+
+            return Direction;
+        }
+
         private static ScopeDisposedList<Location2D> BuildRoadAsLoopErasedWalkToNetwork(
             Location2D Start,
             Location2D End,
@@ -109,11 +164,8 @@ namespace XRL.Modules.Origins
         {
             var steps = ScopeDisposedList<Location2D>.GetFromPool();
             steps.Add(Start);
-            var stepsByDistance = new Dictionary<Location2D, int> { { Start, 0 } };
-            string direction = Directions.GetRandomCardinalDirection();
-            if (Math.Abs(Start.Distance(End)) <= 9
-                && direction == Start.DirectionTo(End))
-                direction = Directions.CardinalDirectionList.Where(d => d != direction).GetRandomElement();
+            var distanceByStep = new Dictionary<Location2D, int> { { Start, 0 } };
+            string direction = GetStartingDirection(Start, End);
 
             int currentStep = 0;
             for (int i = 0; i < 20000; i++)
@@ -123,34 +175,32 @@ namespace XRL.Modules.Origins
                 {
                     steps.Add(step);
                     if (MinRoadLength is int minRoadLength
-                        && steps.Count - 1 >= minRoadLength) // last item in list is destination, not step.
+                        && steps.Count - 1 >= minRoadLength) // last item in list is destination, not a "step".
                         return steps;
 
-                    stepsByDistance.Clear();
+                    distanceByStep.Clear();
                     steps.Clear();
                     step = Start;
                     steps.Add(Start);
-                    stepsByDistance.Add(step, 0);
+                    distanceByStep.Add(step, 0);
                     currentStep = 0;
 
-                    if (Math.Abs(Start.Distance(End)) <= 9
-                        && direction == Start.DirectionTo(End))
-                        direction = Directions.CardinalDirectionList.Where(d => d != direction).GetRandomElement();
+                    direction = GetStartingDirection(Start, End, direction);
 
                     continue;
                 }
-                if (stepsByDistance.TryGetValue(step, out var distance))
+                if (distanceByStep.TryGetValue(step, out var distance))
                 {
                     for (int j = steps.Count - 1; j > distance; j--)
                     {
-                        stepsByDistance.Remove(steps[j]);
+                        distanceByStep.Remove(steps[j]);
                         steps.RemoveAt(j);
                     }
-                    currentStep = 0;
+                    currentStep = distance;
                 }
                 else
                 {
-                    stepsByDistance[step] = steps.Count;
+                    distanceByStep[step] = currentStep;
                     steps.Add(step);
                 }
                 currentStep++;
@@ -274,30 +324,33 @@ namespace XRL.Modules.Origins
 
         public override bool ModifyDescription(Rack<SortedLine> Description)
         {
-            if (this.Description != string.Empty
+            if (!_Description.IsNullOrEmpty()
                 && Origin.Modules.Any(m => typeof(RandomWilds).IsAssignableFrom(m.Class)))
             {
-                var rB = Strings._T($"{nameof(UD_RoadToVillage0)} Origin", this.Description ?? "There is a road between your starting zone and the nearby village.")
-                    .AddArgument(
-                        Alias: nameof(GuaranteeFirstSignpost).InitLower(),
-                        Argument: GuaranteeFirstSignpost);
+                foreach ((var line, var priority) in _Description)
+                {
+                    var rB = Strings._T($"{nameof(UD_RoadToVillage0)} Origin {line}", line)
+                        .AddArgument(
+                            Alias: nameof(GuaranteeFirstSignpost).InitLower(),
+                            Argument: GuaranteeFirstSignpost);
 
-                if (MinimumLength.HasValue)
-                    rB.AddArgument(
-                        Alias: nameof(MinimumLength).InitLower(),
-                        Argument: MinimumLength.GetValueOrDefault());
+                    if (MinimumLength.HasValue)
+                        rB.AddArgument(
+                            Alias: nameof(MinimumLength).InitLower(),
+                            Argument: MinimumLength.GetValueOrDefault());
 
-                if (SignpostChance.HasValue)
-                    rB.AddArgument(
-                        Alias: nameof(SignpostChance).InitLower(),
-                        Argument: SignpostChance.GetValueOrDefault());
+                    if (SignpostChance.HasValue)
+                        rB.AddArgument(
+                            Alias: nameof(SignpostChance).InitLower(),
+                            Argument: SignpostChance.GetValueOrDefault());
 
-                if (CrossroadSignpostChance.HasValue)
-                    rB.AddArgument(
-                        Alias: nameof(CrossroadSignpostChance).InitLower(),
-                        Argument: CrossroadSignpostChance.GetValueOrDefault());
+                    if (CrossroadSignpostChance.HasValue)
+                        rB.AddArgument(
+                            Alias: nameof(CrossroadSignpostChance).InitLower(),
+                            Argument: CrossroadSignpostChance.GetValueOrDefault());
 
-                Description.Add(new SortedLine(rB.ToString(), 200));
+                    Description.Add(new SortedLine(rB.ToString(), priority));
+                }
             }
             return base.ModifyDescription(Description);
         }
@@ -359,7 +412,7 @@ namespace XRL.Modules.Origins
                         builderString = "[V]";
 
                     string crossroad = isCrossRoad ? "[X]" : null;
-                    UnityEngine.Debug.Log($"  [{i.ToString().PadLeft(paddingAmount, ' ')}] {zoneID}{infix}{builderString}{crossroad}");
+                    Log($"[{i.ToString().PadLeft(paddingAmount, ' ')}] {zoneID}{infix}{builderString}{crossroad}", 1);
                 }
                 Builder = null;
             }
@@ -401,6 +454,18 @@ namespace XRL.Modules.Origins
             Path = BuildRoadAsLoopErasedWalkToNetwork(Start, VillageLocation, MinimumLength);
 
             return base.HandleEvent(E);
+        }
+
+        private static bool DoLogging = true;
+        private static void Log(string Message, int Indent = 0)
+        {
+            if (!DoLogging)
+                return;
+
+            string indent = "";
+            for (int i = 0; i < Indent * 2; i++)
+                indent += " ";
+            UnityEngine.Debug.Log($"{indent}{Message}"); ;
         }
     }
 }

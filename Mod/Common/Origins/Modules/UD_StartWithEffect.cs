@@ -19,7 +19,46 @@ namespace XRL.Modules.Origins
 
         public string Effect;
 
-        public string Description;
+        public int DefaultDescriptionPriority = 1000;
+
+        private readonly StringMap<int> _Description = new()
+        {
+            { "You start with the =effect.name= effect.", 300 }
+        };
+        protected string Description
+        {
+            set
+            {
+                _Description.Clear();
+                if (value.IsNullOrEmpty())
+                    return;
+
+                if (value.Split('\n') is string[] entries)
+                {
+                    foreach (var entry in entries)
+                    {
+                        if (entry.Split(";;") is string[] parts
+                            && parts.Length == 2
+                            && parts[0] is string line
+                            && int.TryParse(parts[1], out int priority))
+                            _Description[line] = priority;
+                        else
+                            _Description[entry] = DefaultDescriptionPriority;
+                    }
+                }
+                else
+                {
+                    if (value.Split(";;") is string[] parts
+                            && parts.Length == 2
+                            && parts[0] is string line
+                            && int.TryParse(parts[1], out int priority))
+                        _Description[line] = priority;
+                    else
+                        _Description[value] = DefaultDescriptionPriority;
+                }
+                return;
+            }
+        }
 
         private Effect _EffectInstance;
         public Effect EffectInstance => _EffectInstance ??= GetEffect(Effect, Tier);
@@ -28,17 +67,17 @@ namespace XRL.Modules.Origins
 
         public int Tier;
 
-        public Properties Properties;
-
-        private StringMap<string> _Pass;
+        private readonly StringMap<string> _Pass = new();
         public string Pass
         {
             set
             {
-                if (value == null)
+                if (value.IsNullOrEmpty())
+                {
+                    _Pass.Clear();
                     return;
+                }
 
-                _Pass ??= new();
                 if (value.Split('\n') is string[] entries)
                 {
                     foreach (var entry in entries)
@@ -59,6 +98,11 @@ namespace XRL.Modules.Origins
                 return;
             }
         }
+
+        public override bool IsValid
+            => base.IsValid
+            && EffectInstance != null
+            ;
 
         private static bool TrySetFieldToParsedValue(
             Effect FX,
@@ -126,8 +170,8 @@ namespace XRL.Modules.Origins
                 return;
 
             var effectType = EffectInstance.GetType();
-            Log($"{nameof(TryPassArgsToEffect)}, {nameof(Effect)}: {Effect}, {nameof(Pass)}: {(_Pass?.Count)?.ToString() ?? "null"}");
-            foreach (var entry in _Pass ?? Enumerable.Empty<KeyValuePair<string, string>>())
+            Log($"{nameof(TryPassArgsToEffect)}, {nameof(Effect)}: {Effect}, {nameof(Pass)}: {_Pass.Count}");
+            foreach (var entry in _Pass)
             {
                 string fieldName = entry.Key;
                 Log($"{nameof(fieldName)}: {fieldName}, value: {entry.Value}", Indent: 1);
@@ -140,27 +184,45 @@ namespace XRL.Modules.Origins
                 if (entry.Value.Split('.') is not string[] chain)
                 {
                     TrySetFieldToParsedValue(EffectInstance, field, entry.Value);
+                    MetricsManager.LogModInfo(ThisMod, $"{nameof(UD_StartWithEffect)} - Set {effectType}.{field.Name} to '{entry.Value}' as {field.FieldType}");
                     continue;
                 }
                 using var chainRack = PooledRack<string>.Get(chain.Length);
                 chainRack.AddRange(chain);
 
                 bool getModule = false;
-                object state = this;
+                object state = chainRack.ElementAt(0).EqualsNoCase("this")
+                    ? this
+                    : null
+                    ;
+
+                if (state != null)
+                    chainRack.RemoveAt(0);
 
                 Log($"Parsing value...", Indent: 2);
                 while (!chainRack.IsNullOrEmpty()
                     && chainRack.TakeAt(0) is string link)
                 {
-                    Log($"{nameof(link)}: {link}", Indent: 3);
+                    string stateName = state?.GetType()?.ToString();
+                    Log($"{nameof(link)}: {link}{(stateName.IsNullOrEmpty() ? null : $" ({stateName})")}", Indent: 3);
                     if (getModule == true)
                     {
-                        if (state is not OriginModule moduleState
+                        if (state is not OriginModule stateModule
                             || state == this)
                         {
-                            state = Embark.GetOriginModules().FirstOrDefault(om => om.GetType().Name.EqualsNoCase(link));
-                            getModule = false;
-                            continue;
+                            stateModule = Embark.GetOriginModules().FirstOrDefault(om => om.GetType().Name.EqualsNoCase(link));
+                            if (stateModule != null)
+                            {
+                                state = stateModule;
+                                getModule = false;
+                                Log($"{nameof(stateModule)}", Indent: 4);
+                                continue;
+                            }
+                            else
+                            {
+                                ThisMod.Warn($"{nameof(UD_StartWithEffect)} - No module '{link}' exists");
+                                break;
+                            }
                         }
                     }
 
@@ -172,28 +234,43 @@ namespace XRL.Modules.Origins
 
                     if (state != null)
                     {
-                        string stateName = state.GetType().ToString();
                         try
                         {
                             if (state.GetType().GetField(link) is FieldInfo stateField)
                             {
                                 state = stateField.GetValue(state);
-                                getModule = false;
+                                Log($"{nameof(stateField)}", Indent: 4);
                             }
+                            else
                             if (state.GetType().GetProperty(link) is PropertyInfo stateProp)
                             {
                                 state = stateProp.GetValue(state);
-                                getModule = false;
+                                Log($"{nameof(stateField)}", Indent: 4);
                             }
+                            else
+                            if (link.EndsWith("()")
+                                && state.GetType().GetMethod(link[..^2], BindingFlags.Public | BindingFlags.Instance, null, new Type[0], new ParameterModifier[0]) is MethodInfo stateMethod
+                                && stateMethod.ReturnType != typeof(void))
+                            {
+                                state = stateMethod.Invoke(state, new object[0]);
+                                Log($"{nameof(stateField)}", Indent: 4);
+                            }
+                            else
+                            {
+                                state = null;
+                                Log($"{nameof(state)} null", Indent: 4);
+                            }
+
+                            getModule = false;
                         }
                         catch (Exception x)
                         {
-                            ThisMod.Error($"{nameof(UD_StartWithEffect)} - Failed getting value of property or field '{link}' for {stateName}: {x}");
+                            ThisMod.Error($"{nameof(UD_StartWithEffect)} - Failed getting value of field, property, or method '{link}' for {stateName}: {x}");
                             break;
                         }
                         if (state == null)
                         {
-                            ThisMod.Warn($"{nameof(UD_StartWithEffect)} - {stateName} has no field or property '{link}'");
+                            ThisMod.Warn($"{nameof(UD_StartWithEffect)} - {stateName} has no field, property, or method '{link}'");
                             break;
                         }
                         if (chainRack.IsNullOrEmpty())
@@ -201,6 +278,7 @@ namespace XRL.Modules.Origins
                             try
                             {
                                 field.SetValue(EffectInstance, state);
+                                MetricsManager.LogModInfo(ThisMod, $"{nameof(UD_StartWithEffect)} - Set {effectType}.{field.Name} to '{link}' as {field.FieldType}");
                             }
                             catch (Exception x)
                             {
@@ -223,14 +301,18 @@ namespace XRL.Modules.Origins
 
         public override bool ModifyDescription(Rack<SortedLine> Description)
         {
-            if (EffectInstance != null)
+            if (EffectInstance != null
+                && !_Description.IsNullOrEmpty())
             {
-                Description.Add(new SortedLine(
-                    Text: Strings._T("UD_StartWithEffect Origin", this.Description ?? "You start with the =effect.name= effect.")
-                        .AddArgument("effect", EffectInstance)
-                        .AddArgument("tier", World.Capabilities.Tier.Constrain(Tier))
-                        .ToString(),
-                    Priority: 300));
+                foreach ((var line, var priority) in _Description)
+                {
+                    Description.Add(new SortedLine(
+                        Text: Strings._T($"{nameof(UD_StartWithEffect)} Origin {line}", line)
+                            .SetArgument("effect", EffectInstance)
+                            .SetArgument("tier", World.Capabilities.Tier.Constrain(Tier))
+                            .ToString(),
+                        Priority: priority));
+                }
             }
             return base.ModifyDescription(Description);
         }

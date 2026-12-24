@@ -116,10 +116,7 @@ namespace XRL.World.ZoneBuilders
 
         public bool BuildZone(Zone Z)
         {
-            string message = $"{nameof(UD_SignpostBuilder)}: {Z.ZoneID} head {Direction}, {nameof(Distance)}: {Distance}";
-            Log(message);
-            // The.Player.EmitMessage(message);
-
+            Log($"{nameof(UD_SignpostBuilder)}: {Z.ZoneID} head {Direction}, {nameof(Distance)}: {Distance}");
             using var roadEdges = ScopeDisposedList<Cell>.GetFromPoolFilledWith(Z.GetCells(IsCellOutterRoad));
 
             Log($"{nameof(roadEdges)}: {roadEdges.Count}", Indent: 1);

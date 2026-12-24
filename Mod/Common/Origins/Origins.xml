@@ -6,8 +6,8 @@
     <category>Wilds</category>
     <region>Ruins</region>
     <description>
-      <line>Random ruins in rough proximity to a village.</line>
-      <line Priority="100">Start with a cheap point defense drone.</line>
+      <line Priority="1200">Random ruins in rough proximity to a village.</line>
+      <line Priority="200">Start with a cheap point defense drone.</line>
     </description>
     <opening>
       <p>On the =day= of =month=, you emerge from deep within the chrome steeples and rusted archways that {{r|Qud's}} jungles strangle to the earth.</p>
@@ -35,9 +35,12 @@
       <class>UD_StartWithEffect</class>
       <effect>UD_VeryLost</effect>
       <tier>7</tier>
-      <description>Start =effect.name=: no fast travel and {{Y|must}} ask for directions.</description>
+      <description>Start =effect.name=: no fast travel and {{Y|must}} ask for directions.;;300</description>
       <pass>
         Destination;;Module.RandomWilds.Info.zoneLocation
+        StartLocation;;this.Embark.StartLocation.ZoneID
+        RequireHeroOrMerchantOutsideSettlements;;true
+        AnySettlementCountsAsDestination;;true
       </pass>
     </module>
     <module Name="Signpost Road To Village">
@@ -48,6 +51,20 @@
       <crossroadSignpostChance>100</crossroadSignpostChance>
       <description>Signposted road between starting zone and nearby village.</description>
     </module>
+    <module Name="Start Zone is Checkpoint">
+      <class>UD_StartZoneWidgets</class>
+      <priority>100</priority>
+      <widgets>
+        CheckpointWidget
+      </widgets>
+      <description>Starting location is a checkpoint (roleplay only).;;100</description>
+    </module>
+    <module Name="MapNote Start Zone">
+      <class>UD_MapNoteStartZone</class>
+      <priority>100</priority>
+      <entryText>{{B|Embarked from =zone.terrainName#WithTileColorShader|capitalize=}}</entryText>
+      <category>Start Location</category>
+  </module>
     <grid>
       <entry Key="00" Tile="Terrain/tile_jungle2c.png" Foreground="g" Detail="G" />
       <entry Key="10" Tile="Terrain/tile_jungle3a.png" Foreground="g" Detail="G" />

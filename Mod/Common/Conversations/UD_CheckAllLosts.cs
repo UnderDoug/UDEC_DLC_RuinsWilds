@@ -41,12 +41,11 @@ namespace XRL.World.Conversations.Parts
                 .SetParameter(nameof(AwardXP), AwardXP);
 
             Log($"{nameof(UD_CheckAllLosts)}.{nameof(TryClearLost)}:");
-            using var lostEffects = ScopeDisposedList<Lost>.GetFromPoolFilledWith(Listener.Effects.Where(fx => fx is Lost).Select(fx => fx as Lost));
-            var lostsCount = lostEffects.Count;
+            int lostsCount = 0;
             int cleared = 0;
-            while (!lostEffects.IsNullOrEmpty()
-                && lostEffects.TakeAt(0) is Lost lostEffect)
+            foreach (var lostEffect in Listener.YieldEffectsDescendedFrom<Lost>())
             {
+                lostsCount++;
                 Log($"{nameof(lostEffect)}: {lostEffect.GetType().Name}", Indent: 1);
                 canLostClearEvent
                     .SetParameter(nameof(Listener), Listener)
@@ -87,23 +86,13 @@ namespace XRL.World.Conversations.Parts
 
             if (!canLostClearEvent.IsSilent())
             {
-                string message = lostsCount == cleared
-                ? Strings._T("UD_CheckAllLosts You ask about your location and are no longer lost.", ID: NoLongerLost)
-                    .AddArgument("listener", Listener)
-                    .AddArgument("speaker", Speaker)
-                    .ToString()
-                : Strings._T("UD_CheckAllLosts You ask about your location but still couldn't make sense of the directions.", ID: StillSomewhatLost)
-                    .AddArgument("listener", Listener)
-                    .AddArgument("speaker", Speaker)
-                    .ToString()
-                ;
-
-                if (Listener.IsPlayer())
-                    Popup.Show(message);
-                else
+                ((lostsCount == cleared) switch
                 {
-                    Listener.EmitMessage(message);
-                }
+                    true => Strings._T("UD_CheckAllLosts You ask about your location and are no longer lost.", ID: NoLongerLost),
+                    false => Strings._T("UD_CheckAllLosts You ask about your location but still couldn't make sense of the directions.", ID: StillSomewhatLost)
+                }).SetArgument("listener", Listener)
+                .SetArgument("speaker", Speaker)
+                .EmitMessage(FromDialog: true);
             }
             
             canLostClearEvent.Clear();
