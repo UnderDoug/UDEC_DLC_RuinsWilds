@@ -35,13 +35,11 @@
       <class>UD_StartWithEffect</class>
       <effect>UD_VeryLost</effect>
       <tier>7</tier>
-      <description>Start =effect.name=: no fast travel and {{Y|must}} ask for directions.;;300</description>
-      <pass>
-        Destination;;Module.RandomWilds.Info.zoneLocation
-        StartLocation;;this.Embark.StartLocation.ZoneID
-        RequireHeroOrMerchantOutsideSettlements;;true
-        AnySettlementCountsAsDestination;;true
-      </pass>
+      <description Key="Start =effect.name=: no fast travel and {{Y|must}} ask for directions.">300</description>
+      <pass Key="Destination">Module.RandomWilds.Info.zoneLocation</pass>
+      <pass Key="StartLocation">this.Embark.StartLocation.ZoneID</pass>
+      <pass Key="RequireHeroOrMerchantOutsideSettlements">true</pass>
+      <pass Key="AnySettlementCountsAsDestination">true</pass>
     </module>
     <module Name="Signpost Road To Village">
       <class>UD_RoadToVillage0</class>
@@ -49,7 +47,7 @@
       <guaranteeFirstSignpost>true</guaranteeFirstSignpost>
       <signpostChance>45</signpostChance>
       <crossroadSignpostChance>100</crossroadSignpostChance>
-      <description>Signposted road between starting zone and nearby village.</description>
+      <description Key="Signposted road between starting zone and nearby village.">1000</description>
     </module>
     <module Name="Start Zone is Checkpoint">
       <class>UD_StartZoneWidgets</class>
@@ -57,7 +55,7 @@
       <widgets>
         CheckpointWidget
       </widgets>
-      <description>Starting location is a checkpoint (roleplay only).;;100</description>
+      <description Key="Starting location is a checkpoint (roleplay only).">100</description>
     </module>
     <module Name="MapNote Start Zone">
       <class>UD_MapNoteStartZone</class>

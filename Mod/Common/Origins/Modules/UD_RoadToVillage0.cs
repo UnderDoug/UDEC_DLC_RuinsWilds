@@ -9,6 +9,8 @@ using HarmonyLib;
 
 using HistoryKit;
 
+using UDEC_DLC_RuinsWilds.Mod;
+
 using XRL.Blueprints;
 using XRL.CharacterBuilds.Qud;
 using XRL.CharacterCreation;
@@ -46,47 +48,12 @@ namespace XRL.Modules.Origins
         public int? SignpostChance;
         public int? CrossroadSignpostChance;
 
-        public int DefaultDescriptionPriority = 1000;
+        public static int DefaultDescriptionPriority = 1000;
 
-        private readonly StringMap<int> _Description = new()
+        public StringMap<int> Description = new()
         {
-            { "There is a road between your starting zone and the nearby village.", 1000 }
+            { "There is a road between your starting zone and the nearby village.", DefaultDescriptionPriority }
         };
-
-        protected string Description
-        {
-            set
-            {
-                _Description.Clear();
-                if (value.IsNullOrEmpty())
-                    return;
-
-                if (value.Split('\n') is string[] entries)
-                {
-                    foreach (var entry in entries)
-                    {
-                        if (entry.Split(";;") is string[] parts
-                            && parts.Length == 2
-                            && parts[0] is string line
-                            && int.TryParse(parts[1], out int priority))
-                            _Description[line] = priority;
-                        else
-                            _Description[entry] = DefaultDescriptionPriority;
-                    }
-                }
-                else
-                {
-                    if (value.Split(";;") is string[] parts
-                            && parts.Length == 2
-                            && parts[0] is string line
-                            && int.TryParse(parts[1], out int priority))
-                        _Description[line] = priority;
-                    else
-                        _Description[value] = DefaultDescriptionPriority;
-                }
-                return;
-            }
-        }
 
         private RandomWilds GetRandomWildsModule()
             => Embark.GetOriginModules().FirstOrDefault(om => om is RandomWilds) as RandomWilds
@@ -324,10 +291,10 @@ namespace XRL.Modules.Origins
 
         public override bool ModifyDescription(Rack<SortedLine> Description)
         {
-            if (!_Description.IsNullOrEmpty()
+            if (!this.Description.IsNullOrEmpty()
                 && Origin.Modules.Any(m => typeof(RandomWilds).IsAssignableFrom(m.Class)))
             {
-                foreach ((var line, var priority) in _Description)
+                foreach ((var line, var priority) in this.Description.IteratorSafe())
                 {
                     var rB = Strings._T($"{nameof(UD_RoadToVillage0)} Origin {line}", line)
                         .AddArgument(

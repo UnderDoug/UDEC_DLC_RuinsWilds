@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 
+using UDEC_DLC_RuinsWilds.Mod;
+
 using XRL.CharacterBuilds.Qud;
 using XRL.CharacterCreation;
 using XRL.Collections;
@@ -21,42 +23,8 @@ namespace XRL.Modules.Origins
 
         public int DefaultDescriptionPriority = 1000;
 
-        private readonly StringMap<int> _Description = new();
-        protected string Description
-        {
-            set
-            {
-                _Description.Clear();
-                if (value.IsNullOrEmpty())
-                    return;
-
-                if (value.Split('\n') is string[] entries)
-                {
-                    foreach (var entry in entries)
-                    {
-                        if (entry.Split(";;") is string[] parts
-                            && parts.Length == 2
-                            && parts[0] is string line
-                            && int.TryParse(parts[1], out int priority))
-                            _Description[line] = priority;
-                        else
-                            _Description[entry] = DefaultDescriptionPriority;
-                    }
-                }
-                else
-                {
-                    if (value.Split(";;") is string[] parts
-                            && parts.Length == 2
-                            && parts[0] is string line
-                            && int.TryParse(parts[1], out int priority))
-                        _Description[line] = priority;
-                    else
-                        _Description[value] = DefaultDescriptionPriority;
-                }
-                return;
-            }
-        }
-
+        public StringMap<int> Description;
+        
         private readonly HashSet<string> _Widgets = new();
         public string Widgets
         {
@@ -89,9 +57,9 @@ namespace XRL.Modules.Origins
         public override bool ModifyDescription(Rack<SortedLine> Description)
         {
             if (!_Widgets.IsNullOrEmpty()
-                && !_Description.IsNullOrEmpty())
+                && !this.Description.IsNullOrEmpty())
             {
-                foreach ((var line, var priority) in _Description)
+                foreach ((var line, var priority) in this.Description.IteratorSafe())
                     Description.Add(new SortedLine(line, priority));
             }
             return base.ModifyDescription(Description);
