@@ -23,7 +23,7 @@
   
   <object Name="UDEC NearbyVillageSign Dilapidated" Inherits="UDEC NearbyVillageSign">
     <part Name="Render" DisplayName="dilapidated road marker" DetailColor="K" />
-    <part Name="Description" Short="Weathered boards hang from each other and their would-be post, forming a grave marker, of sorts, for a tradition long headed for the wayside. =subject.Subjective= nonetheless dutifully, albeit, perhaps, less effectively, =subjective.verb:bear= the intent of =subject.possessive= creator: to guide the wayward." />
+    <part Name="Description" Short="Weathered boards hang from each other and their would-be post, forming a grave marker, of sorts, for a tradition long headed for the wayside. =subject.Subjective= nonetheless dutifully, albeit, perhaps, less effectively, =subject.verb:bear= the intent of =subject.possessive= creator: to guide the wayward." />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
     <tag Name="BaseObject" Value="*noinherit" />
   </object>
