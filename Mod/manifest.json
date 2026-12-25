@@ -9,7 +9,7 @@
     "Directories": [
         {
             "Paths": [ "/Common/", "/Textures/" ],
-            "Build": "^2.0.213.3"
+            "Build": ">=2.0.213.3"
         }
     ]
 }
