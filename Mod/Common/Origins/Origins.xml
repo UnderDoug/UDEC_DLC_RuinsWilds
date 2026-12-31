@@ -89,7 +89,7 @@
     <displayName>subterranean wilds</displayName>
     <title>{{K|subterranean}}&#xA;wilds</title>
     <category>Wilds</category>
-    <region>BaroqueRuins</region>
+    <!--region>BaroqueRuins</region-->
     <description>
       <line Priority="1200">Random cave in rough proximity to an underground village.</line>
       <line Priority="200">Start with an extremely cool and useful and yet-to-be-determined item.</line>
