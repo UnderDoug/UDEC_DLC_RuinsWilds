@@ -4,7 +4,7 @@
     <displayName>ruins wilds</displayName>
     <title>{{Y|ruins}}&#xA;wilds</title>
     <category>Wilds</category>
-    <region>Ruins</region>
+    <!--region>Ruins</region-->
     <description>
       <line Priority="1200">Random ruins in rough proximity to a village.</line>
       <line Priority="200">Start with a cheap point defense drone.</line>
