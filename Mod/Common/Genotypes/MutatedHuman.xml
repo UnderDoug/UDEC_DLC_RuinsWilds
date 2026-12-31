@@ -3,6 +3,7 @@
   <genotype Name="Mutated Human">
     <originCategory Name="Standard" />
     <origin Name="Wilds_UDEC_Ruins" />
+    <origin Name="Wilds_UDEC_Cave" />
     <reputations>
       <reputation With="Kyakukya" Value="0" />
     </reputations>

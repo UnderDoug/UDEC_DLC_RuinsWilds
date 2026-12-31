@@ -2,9 +2,11 @@
 <genotypes Encoding="utf-8">
   <genotype Name="Mutated Spider">
     <origin Name="Wilds_UDEC_Ruins" />
+    <origin Name="Wilds_UDEC_Cave" />
     <subtypes Name="Animal Callings">
       <subtype Name="Wild Animal">
         <origin Name="Wilds_UDEC_Ruins" />
+        <origin Name="Wilds_UDEC_Cave" />
       </subtype>
     </subtypes>
   </genotype>

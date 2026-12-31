@@ -3,5 +3,6 @@
   <genotype Name="True Kin">
     <originCategory Name="Standard" />
     <origin Name="Wilds_UDEC_Ruins" />
+    <origin Name="Wilds_UDEC_Cave" />
   </genotype>
 </genotypes>
