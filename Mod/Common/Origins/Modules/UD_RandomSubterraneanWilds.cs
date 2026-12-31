@@ -37,8 +37,8 @@ namespace XRL.Modules.Origins
         {
             base.Initialize();
 
-            // if (Region.IsNullOrEmpty())
-                // Region = Origin.Region?.Name;
+            if (Region.IsNullOrEmpty())
+                Region = Origin.Region?.Name;
 
             if (VillageRegion.IsNullOrEmpty())
                 VillageRegion = Origin.Region?.Name;
