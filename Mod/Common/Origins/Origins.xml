@@ -89,7 +89,7 @@
     <displayName>subterranean wilds</displayName>
     <title>{{K|subterranean}}&#xA;wilds</title>
     <category>Wilds</category>
-    <region>BaroqueRuins</region>
+    <region>Jungle</region>
     <description>
       <line Priority="1200">Random cave in rough proximity to an underground village.</line>
       <line Priority="200">Start with an extremely cool and useful and yet-to-be-determined item.</line>
@@ -101,7 +101,7 @@
     </opening>
     <module Name="Random Subteranean Wilds">
       <class>UD_RandomSubterraneanWilds</class>
-      <!--villageRegion>BaroqueRuins</villageRegion-->
+      <villageRegion>Jungle</villageRegion>
       <rangeZ>16-16</rangeZ>
       <distance>2-3</distance>
     </module>
