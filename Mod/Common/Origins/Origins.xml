@@ -99,10 +99,11 @@
       <p>All around you, the {{k|subterranean}} world extends like limbs: sprawling, flailing, grasping voids and structures that blur between constructed intent and the whims of the earth.</p>
       <p>Outside your pinprick circle of light, the darkness is an ocean. Looking around, you realize you have no idea where you are.</p>
     </opening>
-    <module>
-      <class>RandomWilds</class>
-      <villageRegion>BaroqueRuins</villageRegion>
-      <distance>1-2</distance>
+    <module Name="Random Subteranean Wilds">
+      <class>UD_RandomSubterraneanWilds</class>
+      <!--villageRegion>BaroqueRuins</villageRegion-->
+      <rangeZ>16-16</rangeZ>
+      <distance>2-3</distance>
     </module>
     <module Name="Clear Hostile">
       <class>ClearHostile</class>
@@ -121,13 +122,14 @@
       <effect>UD_VeryLost</effect>
       <tier>7</tier>
       <description Key="Start =effect.name=: no fast travel and {{Y|must}} ask for directions.">300</description>
-      <pass Key="Destination">Module.RandomWilds.Info.zoneLocation</pass>
+      <pass Key="Destination">Module.UD_RandomSubterraneanWilds.Info.zoneLocation</pass>
       <pass Key="StartLocation">this.Embark.StartLocation.ZoneID</pass>
       <pass Key="RequireHeroOrMerchantOutsideSettlements">true</pass>
       <pass Key="AnySettlementCountsAsDestination">true</pass>
     </module>
     <module Name="Signpost Road To Village">
       <class>UD_RoadToVillage0</class>
+      <Restrict2D>false</Restrict2D>
       <minimumLength>15</minimumLength>
       <guaranteeFirstSignpost>true</guaranteeFirstSignpost>
       <signpostChance>45</signpostChance>
@@ -154,11 +156,13 @@
       <entry Key="20" Tile="Tiles/wall_rock-11100000.bmp" Foreground="K" Detail="w" />
       <entry Key="30" Tile="Tiles/wall_rock-11100011.bmp" Foreground="K" Detail="w" />
       <entry Key="40" Tile="Tiles/wall_rock-11111011" Foreground="K" Detail="w" />
+      
       <entry Key="01" Tile="Walls/tile_pit_-11100011.png" Foreground="K" Detail="K" />
       <entry Key="11" Tile="Walls/tile_pit_-11110101.png" Foreground="w" Detail="w" />
       <entry Key="21" Tile="Walls/tile_pit_-11100011.png" Foreground="w" Detail="w" />
       <entry Key="31" Tile="Walls/tile_pit_-11111011.png" Foreground="w" Detail="w" />
       <entry Key="41" Tile="Tiles/wall_rock-11100000.bmp" Foreground="K" Detail="w" />
+      
       <entry Key="02" Tile="Liquids/Water/deep-00001110.png" Foreground="K" Detail="k" />
       <entry Key="12" Tile="Walls/tile_pit_-11110101.png" Foreground="K" Detail="K" />
       <entry Key="22" Tile="Walls/tile_pit_-11100011.png" Foreground="K" Detail="K" />
