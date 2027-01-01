@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objects Encoding="utf-8">
+
+  <!--
+
+  1: Ground arrows
+  2: ??
+
+  -->
+
+
+  <!--
+
+  1: Ground arrows
+
+  -->
+
+  <object Name="UDEC GroundArrow" Inherits="DirtPath">
+    <part Name="Render" DisplayName="arrow indicator"
+          ColorString="&amp;r" Tile="tiles/sw_floor_brick1.bmp" DetailColor="W" RenderLayer="3" />
+    <part Name="Description" Short="Here is a waystone of old -- or, perhaps, one's shadow. Its makers etched their memory into the speleological rock as nothing more than a terse array of angular lines; it might trivially be overlooked. Against the pressing darkness, its direction beckons: venture {{K|deeper}}, traveler, and the end may yet be attained." />
+    <part Name="Physics" Weight="35" />
+    <part Name="Chat" Says="road to =village.name=, =arrow= head =direction=" />
+    <part Name="WantToAutoexplore" AdjacentAction="Look" TriggeredEvent="AfterLookedAt" Override="true" />
+    <part Name="Interesting" Radius="1"/>
+    <part Name="Graffitied" ChanceOneIn="1000" />
+    <tag Name="NoSparkingQuest" />
+    <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+
+  <object Name="UDEC GroundArrow N" Inherits="UDEC GroundArrow">
+      <part Name="Render" Tile="Items/roadmarker_north1.png" />
+      <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+
+  <object Name="UDEC GroundArrow S" Inherits="UDEC GroundArrow">
+      <part Name="Render" Tile="Items/roadmarker_north1.png" />
+      <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+
+  <object Name="UDEC GroundArrow E" Inherits="UDEC GroundArrow">
+      <part Name="Render" Tile="Items/roadmarker_north1.png" />
+      <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+
+  <object Name="UDEC GroundArrow W" Inherits="UDEC GroundArrow">
+      <part Name="Render" Tile="Items/roadmarker_north1.png" />
+      <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+
+  <!-- End ground arrows -->
+
+
+
+  <!--
+
+  2: ??
+
+  -->
+
+
+
+  <!-- End ?? -->
+
+
+
+</objects>

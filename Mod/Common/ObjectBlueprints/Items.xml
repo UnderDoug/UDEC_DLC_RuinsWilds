@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <objects Encoding="utf-8">
 
+  <!--
+
+  1: Gadgets & lights
+  2: Energy cells
+
+  -->
+
+
+  <!--
+
+  1: Gadgets & lights
+
+  -->
+
   <object Name="UDEC_CheapDrone" Inherits="Point-Defense Drone">
     <part Name="Render" DisplayName="cheap point-defense drone"
           ColorString="&amp;w" DetailColor="W"/>
@@ -21,10 +35,48 @@
       <tag Name="ProjectileVFXConfiguration" Value="duration::0.25;;beamColor0::#b366ff" />
   </object>
 
+  <object Name="UDEC WaxCandle" Inherits="LightSource">
+    <part Name="Render" Tile="Items/sw_torch.png" TileColor="&amp;Y" DetailColor="O" DisplayName="{{Y|wax}} candle" RenderString="*" RenderLayer="5" />
+    <part Name="Physics" FlameTemperature="550" />
+    <part Name="Commerce" Value="1" />
+    <part Name="Description" Short="A stubby wick protrudes from a length of wax." />
+    <part Name="Stacker" />
+    <part Name="LightSource" Lit="false" Radius="3" />
+    <part Name="TorchProperties" Fuel="100" ChangeDetailColor="true" LightSound="Sounds/Interact/sfx_interact_torch_light" ExtinguishSound="Sounds/Interact/sfx_interact_torch_extinguish" />
+    <!--todo: lower fuel levels for bright, dim, etc. compared to the fuel levels for the torch-->
+    <part Name="LiquidRepellent" Liquids="water,cider,wine" />
+    <part Name="TemperatureOnHit" RequiresLit="true" Amount="3d10" Max="true" MaxTemp="300" OnWielderHit="false" />
+    <tag Name="EquipSound" Value="sfx_equip_material_torch" />
+    <stag Name="Contemporary" />
+  </object>
+
+  <object Name="UDEC PlastiferHandLamp" Inherits="LightSource">
+    <part Name="Render" DisplayName="{{K-y-Y-y sequence|plastifer}} hand-lamp" RenderString="*" RenderLayer="5" Tile="Items/sw_glowsphere.bmp" ColorString="&amp;Y" DetailColor="y" />
+    <part Name="LightSource" Lit="true" Radius="6" />
+    <part Name="GlowsphereProperties" AllowedParts="Hand" />
+    <part Name="Commerce" Value="40" />
+    <part Name="Description" Short="if you see this, tell euclid to fill out the description" />
+    <tag Name="Gift" Value="*noinherit" />
+  </object>
+
+  <!-- End gadgets & lights -->
+
+
+
+  <!--
+
+  2: Energy cells
+
+  -->
+
   <object Name="UDEC_FullSolarCell" Inherits="Solar Cell">
       <part Name="TinkerItem" SubstituteBlueprint="Solar Cell" />
       <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
       <tag Name="NoSparkingQuest" Value="*noinherit" />
   </object>
+
+  <!-- End energy cells -->
+
+
 
 </objects>

@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <objects Encoding="utf-8">
+
   <!-- 
       
-       1: Signs
-       2: ?
+    1: Signs
+    2: Light sources
+
+  -->
        
-  
-       1: Signs
-       
-   -->
+
+  <!--
+
+    1: Signs
+
+  -->
+
   <object Name="UDEC NearbyVillageSign" Inherits="Sign">
     <part Name="Render" DisplayName="road marker"
           ColorString="&amp;w" TileColor="&amp;w" DetailColor="y" />
@@ -17,6 +23,7 @@
     <part Name="Chat" Says="road to =village.name=, =arrow= head =direction=" />
     <part Name="WantToAutoexplore" AdjacentAction="Look" TriggeredEvent="AfterLookedAt" Override="true" />
     <part Name="Interesting" Radius="1"/>
+    <part Name="Graffitied" ChanceOneIn="1000" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
     <tag Name="BaseObject" Value="*noinherit" />
   </object>
@@ -71,12 +78,29 @@
     <builder Name="RandomTile" Tiles="Items/rundown_roadmarker_west1.png,Items/rundown_roadmarker_west2.png,Items/rundown_roadmarker_west3.png,Items/rundown_roadmarker_west4.png,Items/rundown_roadmarker_west4.png" />
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
+
+  <!-- End signs -->
+
   
-  <!-- 
-  
-       2: ?
-       
-   -->
+  <!--
+
+    2: Light sources
+
+  -->
+
+  <object Name="UDEC Floodlight" Inherits="MountedFurniture">
+    <part Name="Render" DisplayName="floodlight" RenderString="249" ColorString="&amp;y" DetailColor="Y" Occluding="false" Tile="items/sw_hitech_lightsource1.bmp" />
+    <part Name="Description" Short="Sharp points of chrome are the vertices of this utilitarian light fixture. Brightness bursts from its edges and lights the world." />
+    <part Name="AnimatedMaterialTechlight" baseColor="&amp;c" />
+    <part Name="Physics" Weight="20" />
+    <part Name="LightSource" Lit="true" Radius="8" />
+    <part Name="Metal" />
+    <stag Name="LightSource" />
+    <tag Name="TechTier" Value="5" />
+    <stag Name="Historical" />
+  </object>
+
+  <!-- End light sources -->
   
 
 </objects>
