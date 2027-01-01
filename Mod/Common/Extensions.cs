@@ -24,16 +24,27 @@ namespace UDEC_DLC_RuinsWilds.Mod
             && Range.Max >= Value
             ;
 
-        public static IEnumerable<Location2D> YieldBlocks(
+        public static IEnumerable<KeyValuePair<string, Location2D>> YieldBlocks(
             this JoppaWorldBuilder Builder,
+            Predicate<string> RegionFilter = null,
             Box Box = null,
             bool Mutable = true,
             bool Shuffle = true
             )
         {
-            foreach ((var _, var locationList) in Builder.worldInfo.terrainLocations)
+            if (Builder?.worldInfo?.terrainLocations is not Dictionary<string, List<Location2D>> terrainLocations)
+                yield break;
+
+            using var regions = ScopeDisposedList<string>.GetFromPoolFilledWith(terrainLocations.Keys);
+            if (Shuffle)
+                regions.ShuffleInPlace();
+
+            foreach (var region in regions)
             {
-                using var locations = ScopeDisposedList<Location2D>.GetFromPoolFilledWith(locationList);
+                if (RegionFilter?.Invoke(region) is false)
+                    continue;
+
+                using var locations = ScopeDisposedList<Location2D>.GetFromPoolFilledWith(terrainLocations[region]);
                 if (Shuffle)
                     locations.ShuffleInPlace();
 
@@ -46,9 +57,19 @@ namespace UDEC_DLC_RuinsWilds.Mod
                         && !Builder.mutableMap.GetWorldBlockMutable(location))
                         continue;
 
-                    yield return location;
+                    yield return new(region, location);
                 }
             }
         }
+
+        public static Location2D ToWorldLocation(
+            this Location2D Location,
+            int ZoneX = 1,
+            int ZoneY = 1
+            )
+            => Location2D.Get(
+                X: ((Location?.X ?? 0) * 3) + ZoneX,
+                Y: ((Location?.Y ?? 0) * 3) + ZoneY)
+            ;
     }
 }

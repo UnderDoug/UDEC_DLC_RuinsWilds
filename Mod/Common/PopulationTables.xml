@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<populations Encoding="utf-8">
+  <population Name="VillageOneBaseFaction_Underground-1">
+    <group Name="Items" Style="pickone">
+      <object Blueprint="Trash Monk" Weight="50" />
+      <table Name="LairOwners_Underground-1" Weight="50" />
+    </group>
+  </population>
+  <population Name="VillageOneBaseFaction_Underground-2">
+    <group Name="Items" Style="pickone">
+      <object Blueprint="Trash Monk" Weight="50" />
+      <table Name="LairOwners_Underground-2" Weight="50" />
+    </group>
+  </population>
+  <population Name="VillageOneBaseFaction_Underground-3">
+    <group Name="Items" Style="pickone">
+      <object Blueprint="Trash Monk" Weight="50" />
+      <table Name="LairOwners_Underground-3" Weight="50" />
+    </group>
+  </population>
+  <population Name="VillageOneBaseFaction_Underground-4">
+    <group Name="Items" Style="pickone">
+      <object Blueprint="Trash Monk" Weight="50" />
+      <table Name="LairOwners_Underground-4" Weight="50" />
+    </group>
+  </population>
+  <population Name="VillageOneBaseFaction_Underground-5">
+    <group Name="Items" Style="pickone">
+      <object Blueprint="Trash Monk" Weight="50" />
+      <table Name="LairOwners_Underground-5" Weight="50" />
+    </group>
+  </population>
+  <population Name="VillageOneBaseFaction_Underground-6">
+    <group Name="Items" Style="pickone">
+      <object Blueprint="Trash Monk" Weight="50" />
+      <table Name="LairOwners_Underground-6" Weight="50" />
+    </group>
+  </population>
+  <population Name="VillageOneBaseFaction_Underground-7">
+    <group Name="Items" Style="pickone">
+      <object Blueprint="Trash Monk" Weight="50" />
+      <table Name="LairOwners_Underground-7" Weight="50" />
+    </group>
+  </population>
+  <population Name="VillageOneBaseFaction_Underground-8">
+    <group Name="Items" Style="pickone">
+      <object Blueprint="Trash Monk" Weight="50" />
+      <table Name="LairOwners_Underground-8" Weight="50" />
+    </group>
+  </population>
+</populations>

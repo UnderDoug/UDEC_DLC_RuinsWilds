@@ -50,6 +50,8 @@ namespace XRL.Modules.Origins
         public int? SignpostChance;
         public int? CrossroadSignpostChance;
 
+        public int MinPathZ = 10;
+
         public static int DefaultDescriptionPriority = 1000;
 
         public StringMap<int> Description = new()
@@ -66,8 +68,15 @@ namespace XRL.Modules.Origins
             ;
 
         public Location3D GetStart()
-            => Location3D.GetFromZoneID(GetRandomWildsModule()?.Info?.targetZone ?? GetRandomSubterraneanWildsModule()?.Info.targetZone)
-            ;
+        {
+            if (GetRandomWildsModule() is not RandomWilds randomWilds)
+                return null;
+
+            if (randomWilds is not UD_RandomSubterraneanWilds randomSubterraneanWilds)
+                return Location3D.Get(randomWilds.Start.ToWorldLocation());
+
+            return randomSubterraneanWilds.Start.ToWorldLocation();
+        }
 
         public static string GetStartingDirection(
             Location3D Start,
@@ -88,6 +97,7 @@ namespace XRL.Modules.Origins
             Location3D Start,
             Location3D End,
             bool Restrict2D,
+            int MinPathZ,
             int? MinRoadLength = null
             )
         {
@@ -96,17 +106,27 @@ namespace XRL.Modules.Origins
             var distanceByStep = new Dictionary<Location3D, int> { { Start, 0 } };
             string direction = GetStartingDirection(Start, End, Restrict2D);
 
+            bool restrained = MinRoadLength.HasValue;
+            MetricsManager.LogModInfo(ThisMod, $"{nameof(BuildRoadAsLoopErasedWalkToNetwork)}, {nameof(restrained)}: {restrained}, {nameof(Start)}: [{Start}], {nameof(End)}: [{End}], distance: {Start.Distance(End)}, {nameof(Restrict2D)}: {Restrict2D}");
+
             int currentStep = 0;
+            Log($"Generating Path...", Indent: 1);
             for (int i = 0; i < 20000; i++)
             {
-                var step = steps[^1].StepFrom(ref direction, End, Restrict2D);
+                var originalDir = direction;
+                var step = steps[^1].StepFrom(ref direction, End, Restrict2D, Math.Max(10, MinPathZ));
+                Log($"[{i,5}:{(restrained ? "r" : "u")}] current: [{steps[^1]}], direction: {originalDir}, next: [{step}], fromEnd: {Math.Round(step.Distance(End), 2):0.00}, steps: {currentStep}", Indent: 2);
                 if (step == End)
                 {
                     steps.Add(step);
                     if (MinRoadLength is int minRoadLength
                         && steps.Count - 1 >= minRoadLength) // last item in list is destination, not a "step".
+                    {
+                        Log($"Finished with {steps.Count()} {nameof(steps)}", Indent: 1);
                         return steps;
+                    }
 
+                    Log($"Too short at {steps.Count()} {nameof(steps)}, want {MinRoadLength}", Indent: 1);
                     distanceByStep.Clear();
                     steps.Clear();
                     step = Start;
@@ -114,12 +134,13 @@ namespace XRL.Modules.Origins
                     distanceByStep.Add(step, 0);
                     currentStep = 0;
 
-                    direction = GetStartingDirection(Start, End, Restrict2D, direction);
+                    direction = GetStartingDirection(Start, End, Restrict2D);
 
                     continue;
                 }
                 if (distanceByStep.TryGetValue(step, out var distance))
                 {
+                    Log($"loop detected between step {currentStep} back to step {distance}!", Indent: 1);
                     for (int j = steps.Count - 1; j > distance; j--)
                     {
                         distanceByStep.Remove(steps[j]);
@@ -135,7 +156,7 @@ namespace XRL.Modules.Origins
                 currentStep++;
             }
             return MinRoadLength != null
-                ? BuildRoadAsLoopErasedWalkToNetwork(Start, End, Restrict2D, null)
+                ? BuildRoadAsLoopErasedWalkToNetwork(Start, End, Restrict2D, MinPathZ, null)
                 : null
                 ;
         }
@@ -161,6 +182,11 @@ namespace XRL.Modules.Origins
         public void LayRoad(uint RoadSize)
         {
             var zoneMan = The.ZoneManager;
+            if (Path == null)
+            {
+                ThisMod.Error($"{nameof(UD_RoadToVillage0)} failed to {nameof(LayRoad)}; {nameof(Path)} is null");
+                return;
+            }
             for (int i = 0; i < Path.Count - 1; i++)
             {
                 var step = Path[i];
@@ -216,50 +242,60 @@ namespace XRL.Modules.Origins
                     }
                 }
                 string stepDirection = step.DirectionTo(nextStep);
-                string stepBuilder = null;
-                string nextStepBuilder = null;
+                using var stepBuilders = ScopeDisposedList<string>.GetFromPool();
+                using var nextStepBuilders = ScopeDisposedList<string>.GetFromPool();
                 uint stepRoad = 0u;
                 uint nextStepRoad = 0u;
                 switch (stepDirection)
                 {
                     case "N":
-                        stepBuilder = step.Z == 10 ? nameof(RoadNorthMouth) : nameof(CaveNorthMouth);
-                        nextStepBuilder = nextStep.Z == 10 ? nameof(RoadSouthMouth) : nameof(CaveSouthMouth);
+                        stepBuilders.Add(step.Z == 10 || true ? nameof(RoadNorthMouth) : nameof(CaveNorthMouth));
+                        nextStepBuilders.Add(nextStep.Z == 10 || true ? nameof(RoadSouthMouth) : nameof(CaveSouthMouth));
                         stepRoad = JoppaWorldBuilder.ROAD_NORTH;
                         nextStepRoad = JoppaWorldBuilder.ROAD_SOUTH;
                         break;
                     case "S":
-                        stepBuilder = step.Z == 10 ? nameof(RoadSouthMouth) : nameof(CaveSouthMouth);
-                        nextStepBuilder = nextStep.Z == 10 ? nameof(RoadNorthMouth) : nameof(CaveNorthMouth);
+                        stepBuilders.Add(step.Z == 10 || true ? nameof(RoadSouthMouth) : nameof(CaveSouthMouth));
+                        nextStepBuilders.Add(nextStep.Z == 10 || true ? nameof(RoadNorthMouth) : nameof(CaveNorthMouth));
                         stepRoad = JoppaWorldBuilder.ROAD_SOUTH;
                         nextStepRoad = JoppaWorldBuilder.ROAD_NORTH;
                         break;
                     case "E":
-                        stepBuilder = step.Z == 10 ? nameof(RoadEastMouth) : nameof(CaveEastMouth);
-                        nextStepBuilder = nextStep.Z == 10 ? nameof(RoadWestMouth) : nameof(CaveWestMouth);
+                        stepBuilders.Add(step.Z == 10 || true ? nameof(RoadEastMouth) : nameof(CaveEastMouth));
+                        nextStepBuilders.Add(nextStep.Z == 10 || true ? nameof(RoadWestMouth) : nameof(CaveWestMouth));
                         stepRoad = JoppaWorldBuilder.ROAD_EAST;
                         nextStepRoad = JoppaWorldBuilder.ROAD_WEST;
                         break;
                     case "W":
-                        stepBuilder = step.Z == 10 ? nameof(RoadWestMouth) : nameof(CaveWestMouth);
-                        nextStepBuilder = nextStep.Z == 10 ? nameof(RoadEastMouth) : nameof(CaveEastMouth);
+                        stepBuilders.Add(step.Z == 10 || true ? nameof(RoadWestMouth) : nameof(CaveWestMouth));
+                        nextStepBuilders.Add(nextStep.Z == 10 || true ? nameof(RoadEastMouth) : nameof(CaveEastMouth));
                         stepRoad = JoppaWorldBuilder.ROAD_WEST;
                         nextStepRoad = JoppaWorldBuilder.ROAD_EAST;
                         break;
                     case "U":
-                        stepBuilder = nameof(UD_CaveAscendingMouth);
-                        nextStepBuilder = nameof(UD_CaveDescendingMouth);
+                        stepBuilders.Add(nameof(UD_CaveAscendingMouth));
+                        stepBuilders.Add(nameof(StairsUp));
+                        stepBuilders.Add(nameof(StairConnector));
+                        nextStepBuilders.Add(nameof(UD_CaveDescendingMouth));
+                        nextStepBuilders.Add(nameof(StairsDown));
+                        nextStepBuilders.Add(nameof(StairConnector));
                         break;
                     case "D":
-                        stepBuilder = nameof(UD_CaveDescendingMouth);
-                        nextStepBuilder = nameof(UD_CaveAscendingMouth);
+                        stepBuilders.Add(nameof(UD_CaveDescendingMouth));
+                        stepBuilders.Add(nameof(StairsDown));
+                        stepBuilders.Add(nameof(StairConnector));
+                        nextStepBuilders.Add(nameof(UD_CaveAscendingMouth));
+                        nextStepBuilders.Add(nameof(StairsUp));
+                        nextStepBuilders.Add(nameof(StairConnector));
                         break;
                 }
-                if (!stepBuilder.IsNullOrEmpty()
-                    && !nextStepBuilder.IsNullOrEmpty())
+                if (!stepBuilders.IsNullOrEmpty()
+                    && !nextStepBuilders.IsNullOrEmpty())
                 {
-                    zoneMan.AddZoneMidBuilder(step.ZoneID(Builder, WorldID), stepBuilder);
-                    zoneMan.AddZoneMidBuilder(nextStep.ZoneID(Builder, WorldID), nextStepBuilder);
+                    foreach (var stepBuilder in stepBuilders)
+                        zoneMan.AddZoneMidBuilder(step.ZoneID(Builder, WorldID), stepBuilder);
+                    foreach (var nextStepBuilder in nextStepBuilders)
+                        zoneMan.AddZoneMidBuilder(nextStep.ZoneID(Builder, WorldID), nextStepBuilder);
                     RequireRoadBuilderForSteps(The.ZoneManager, Builder, WorldID, step, nextStep);
                     if (stepRoad > 0u
                         && nextStepRoad > 0u)
@@ -361,7 +397,7 @@ namespace XRL.Modules.Origins
                 {
                     var step = Path[i];
                     bool isCrossRoad = IsCrossRoad(step);
-                    var zoneID = Builder.ZoneIDFromXY(WorldID, step.X, step.Y);
+                    var zoneID = step.ZoneID(Builder, WorldID);
                     bool gotBuilder = false;
                     string infix = " finish ";
                     bool isFinal = i >= Path.Count - 1;
@@ -413,23 +449,25 @@ namespace XRL.Modules.Origins
                 return base.HandleEvent(E);
             }
 
-            if (VillageLocation == null)
+            /*if (VillageLocation == null)
             {
                 ThisMod.Error($"{thisMethod}: no {nameof(VillageLocation)}.");
                 return base.HandleEvent(E);
-            }
+            }*/
 
             if (E.Builder is not JoppaWorldBuilder joppaWorldBuilder)
             {
                 ThisMod.Error($"{thisMethod}: {nameof(E)}.{nameof(E.Builder)} was not {nameof(AfterGenerateVillageEvent)}.");
                 return base.HandleEvent(E);
             }
+
+            VillageLocation = Location3D.GetFromZoneID(E.Info?.targetZone);
+
             UnityEngine.Debug.Log($"{nameof(UD_SignpostBuilder)}: {nameof(Start)} [{Start}], {nameof(Village)} [{VillageLocation}]");
 
             Builder = joppaWorldBuilder;
-            VillageLocation = Location3D.GetFromZoneID(E.Info?.targetZone);
             if (VillageLocation != null)
-                Path = BuildRoadAsLoopErasedWalkToNetwork(Start, VillageLocation, Restrict2D, MinimumLength);
+                Path = BuildRoadAsLoopErasedWalkToNetwork(Start, VillageLocation, Restrict2D, MinPathZ, MinimumLength);
             else
                 ThisMod.Warn($"Failed to determine {nameof(VillageLocation)}.");
 

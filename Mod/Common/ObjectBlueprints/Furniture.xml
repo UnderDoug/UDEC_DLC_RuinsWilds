@@ -79,6 +79,28 @@
     <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
   </object>
 
+  <object Name="UDEC NearbyVillageSign U" Inherits="UDEC NearbyVillageSign">
+    <part Name="Render" Tile="Items/roadmarker_north1.png" />
+    <builder Name="RandomTile" Tiles="Items/roadmarker_north1.png,Items/roadmarker_north1.png,Items/roadmarker_north2.png,Items/roadmarker_north2.png,Items/roadmarker_north3.png,Items/roadmarker_north3.png,Items/rundown_roadmarker_north2.png" />
+    <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+  <object Name="UDEC NearbyVillageSign U Dilapidated" Inherits="UDEC NearbyVillageSign Dilapidated">
+    <part Name="Render" Tile="Items/rundown_roadmarker_north1.png" />
+    <builder Name="RandomTile" Tiles="Items/rundown_roadmarker_north1.png,Items/rundown_roadmarker_north2.png,Items/rundown_roadmarker_north3.png,Items/rundown_roadmarker_north4.png,Items/rundown_roadmarker_north5.png,Items/rundown_roadmarker_north6.png,Items/rundown_roadmarker_north7.png" />
+    <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+
+  <object Name="UDEC NearbyVillageSign D" Inherits="UDEC NearbyVillageSign">
+    <part Name="Render" Tile="Items/roadmarker_south1.png" />
+    <builder Name="RandomTile" Tiles="Items/roadmarker_south1.png,Items/roadmarker_south1.png,Items/roadmarker_south1.png,Items/roadmarker_south2.png,Items/roadmarker_south2.png,Items/roadmarker_south2.png,Items/roadmarker_south3.png,Items/roadmarker_south3.png,Items/roadmarker_south3.png,Items/rundown_roadmarker_south1.png,Items/rundown_roadmarker_south2.png" />
+    <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+  <object Name="UDEC NearbyVillageSign D Dilapidated" Inherits="UDEC NearbyVillageSign Dilapidated">
+    <part Name="Render" Tile="Items/rundown_roadmarker_south1.png" />
+    <builder Name="RandomTile" Tiles="Items/rundown_roadmarker_south1.png,Items/rundown_roadmarker_south2.png,Items/rundown_roadmarker_south3.png,Items/rundown_roadmarker_south4.png,Items/rundown_roadmarker_south5.png,Items/rundown_roadmarker_south6.png" />
+    <tag Name="ExcludeFromDynamicEncounters" Value="*noinherit" />
+  </object>
+
   <!-- End signs -->
 
   

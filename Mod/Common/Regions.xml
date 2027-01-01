@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<regions Encoding="utf-8">
+  <region Name="UDEC_Random">
+    <displayName>random</displayName>
+    <icon>
+      <tile>Mutations/amnesia.bmp</tile>
+      <foreground>K</foreground>
+      <detail>B</detail>
+    </icon>
+  </region>
+  <region Name="UDEC_Underground">
+    <displayName>underground</displayName>
+    <!--tier>7</tier-->
+    <icon>
+      <tile>Mutations/amnesia.bmp</tile>
+      <foreground>K</foreground>
+      <detail>w</detail>
+    </icon>
+  </region>
+</regions>

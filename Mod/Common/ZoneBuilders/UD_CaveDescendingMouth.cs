@@ -4,6 +4,7 @@
     {
         public bool BuildZone(Zone Z)
             => ConnectionStart(Z, "Cave", "DescendingMouth")
+            && ConnectionStart(Z, "Road", "DescendingMouth")
             ;
     }
 }

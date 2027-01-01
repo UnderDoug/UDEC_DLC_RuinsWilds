@@ -76,12 +76,14 @@ namespace XRL.Modules.Origins
                         shader = $"{tileColor}-{detailColour} alternation";
                 }
 
-                string zoneTerrainName = Strings._T("Zone - Terrain Name", "=terrain.name|strip=").SetArgument("terrain", zoneTerrain).ToString();
+                string zoneTerrainName = Strings._T("Zone - Terrain Name", "=zone.subterranean|color#subShader==terrain.name|strip|color#shader=")
+                    .SetArgument("terrain", zoneTerrain)
+                    .SetArgument("shader", shader)
+                    .SetArgument("zone.subterranean", Zone.Z > 10 ? "subterranean " : "")
+                    .SetArgument("subShader", Zone.Z > 10 ? "K" : "")
+                    .ToString();
 
-                if (shader.IsNullOrEmpty())
-                    Context.Value.Append(zoneTerrainName);
-                else
-                    Context.Value.AppendColored(shader, zoneTerrainName);
+                Context.Value.Append(zoneTerrainName);
 
                 if (Context.Capitalize)
                     Context.Value.InitUpper();

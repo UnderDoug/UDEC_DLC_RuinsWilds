@@ -94,6 +94,10 @@ namespace XRL.World.ZoneBuilders
             || (C?.HasObject("Bridge") is true)
             ;
 
+        private static bool IsNotRoad(Cell C)
+            => !IsRoad(C)
+            ;
+
         private static bool IsCellOutterRoad(Cell C)
             => IsRoad(C)
             && IsOuterCell(C, c => IsRoad(c))
@@ -145,6 +149,13 @@ namespace XRL.World.ZoneBuilders
 
             if (ballBag.IsNullOrEmpty())
             {
+                Log($"{nameof(ballBag)} empty, filling from reachable; cells:", Indent: 2);
+                foreach (var cell in Z.GetCells(c => c.IsReachable()))
+                    AddCellToBag(ballBag, cell, focalPointCell);
+            }
+
+            if (ballBag.IsNullOrEmpty())
+            {
                 Log($"{nameof(ballBag)} empty, filling from entire zone; cells:", Indent: 2);
                 foreach (var cell in Z.GetCells(c => c.IsEmpty()))
                     AddCellToBag(ballBag, cell, focalPointCell);
@@ -170,9 +181,16 @@ namespace XRL.World.ZoneBuilders
 
                 UnityEngine.Debug.Log($"{nameof(signPostCell)}: {Distance}/{TotalDistance}@[{signPostCell.Location}], {nameof(dilapidatedChance)}: {dilapidatedChance}, {nameof(dilapidated)}: {dilapidated ?? "null"}"/*, Indent: 1*/);
 
-                signPost = signPostCell.GetAdjacentCells()
-                    .GetRandomElement(c => !IsRoad(c))
-                    .AddObject($"UDEC NearbyVillageSign {Direction}{dilapidated}");
+                string signPostBlueprint = $"UDEC NearbyVillageSign {Direction}{dilapidated}";
+                signPost = GameObjectFactory.Factory.HasBlueprint(signPostBlueprint)
+                    ? GameObject.Create(signPostBlueprint)
+                    : null
+                    ;
+
+                signPostCell
+                    ?.GetAdjacentCells()
+                    ?.GetRandomElement(IsNotRoad)
+                    ?.AddObject(signPost);
 
                 if (signPost == null
                     || !GameObject.Validate(ref signPost))
@@ -238,7 +256,7 @@ namespace XRL.World.ZoneBuilders
             return true;
         }
 
-        private static bool DoLogging = true;
+        private static bool DoLogging = false;
         private static bool DoMarking = false;
         private static void Log(string Message, int Indent = 0)
         {
