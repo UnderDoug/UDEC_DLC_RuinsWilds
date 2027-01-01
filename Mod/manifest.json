@@ -1,8 +1,8 @@
 {
     "id": "UDEC_DLC_RuinsWilds",
-    "title": "{{Y|Ruins}} {{y|Wilds}} Challenge Start",
-    "description": "Adds {{Y|ruins}} {{y|wilds}} as one the available origins for all base-game subtypes.",
-    "version": "0.0.2",
+    "title": "{{Y|Various}} {{y|Wilds}} Challenge Starts",
+    "description": "Adds {{Y|ruins}} {{y|wilds}} and {{K|subterranean}} {{y|wilds}} as available origins for all base-game subtypes.",
+    "version": "0.1.0",
     "author": "{{K-g-G-Y-G-g-K alternation|UnderDoug}} and {{g-g-w-G-g-g alternation|euclid}}",
     "tags": "DLC,Origin,Challenge,Diaspora",
     "PreviewImage": "preview.png",
