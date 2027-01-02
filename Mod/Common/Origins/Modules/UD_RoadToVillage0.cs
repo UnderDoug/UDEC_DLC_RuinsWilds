@@ -114,6 +114,7 @@ namespace XRL.Modules.Origins
             bool restrained = MinRoadLength.HasValue;
             MetricsManager.LogModInfo(ThisMod, $"{nameof(BuildRoadAsLoopErasedWalkToNetwork)}, {nameof(restrained)}: {restrained}, {nameof(Start)}: [{Start}], {nameof(End)}: [{End}], distance: {Start.Distance(End)}, {nameof(Restrict2D)}: {Restrict2D}");
 
+            int iPadding = MaxPathingStepAttemps.ToString().Length;
             int currentStep = 0;
             Location3D step = null;
             Log($"Generating Path...", Indent: 1);
@@ -121,7 +122,9 @@ namespace XRL.Modules.Origins
             {
                 var originalDir = direction;
                 step = steps[^1].StepFrom(ref direction, End, Restrict2D, Math.Max(10, MinPathZ));
-                Log($"[{i,5}:{(restrained ? "r" : "u")}] current: [{steps[^1]}], direction: {originalDir}, next: [{step}], fromEnd: {Math.Round(step.Distance(End), 2):0.00}, steps: {currentStep}", Indent: 2);
+                string iString = i.ToString().PadLeft(iPadding, ' ');
+                double realDistance = Math.Round(step.Distance(End), 2);
+                Log($"[{iString}:{(restrained ? "r" : "u")}] current: [{steps[^1]}], direction: {originalDir}, next: [{step}], fromEnd: {realDistance:0.00}, steps: {currentStep}", Indent: 2);
                 if (step == End)
                 {
                     steps.Add(step);
@@ -468,12 +471,6 @@ namespace XRL.Modules.Origins
                 ThisMod.Error($"{thisMethod}: no {nameof(Start)} location.");
                 return base.HandleEvent(E);
             }
-
-            /*if (VillageLocation == null)
-            {
-                ThisMod.Error($"{thisMethod}: no {nameof(VillageLocation)}.");
-                return base.HandleEvent(E);
-            }*/
 
             if (E.Builder is not JoppaWorldBuilder joppaWorldBuilder)
             {
