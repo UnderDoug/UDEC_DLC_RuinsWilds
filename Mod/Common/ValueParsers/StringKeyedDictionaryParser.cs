@@ -9,17 +9,32 @@ using XRL.Serialization.Parsers;
 
 using static UDEC_DLC_RuinsWilds.Mod.Aggregators;
 
-namespace UDEC_DLC_RuinsWilds.Mod.Common.ValueParsers
+namespace UDEC_DLC_RuinsWilds.Mod.ValueParsers
 {
-    public class StringKeyedDictionaryParser<T> : IValueParser<IDictionary<string, T>>, IValueParser
+    public class StringKeyedDictionaryParser<T> : IValueParser<Dictionary<string, T>>, IValueParser
     {
         private static ModInfo ThisMod => ModManager.GetMod(typeof(StringKeyedDictionaryParser<T>).Assembly);
 
-        public IDictionary<string, T> Parse(string Value)
+        private static Action<object> _Error;
+        private static Action<object> Error
+        {
+            get
+            {
+                if (_Error == null)
+                {
+                    _Error = ThisMod.Error;
+                    if (ModManager.GetMod(typeof(T).Assembly) is ModInfo otherMod)
+                        _Error = otherMod.Error;
+                }
+                return _Error;
+            }
+        }
+
+        public Dictionary<string, T> Parse(string Value)
         {
             if (!IValueParser.TryGetParser(out IValueParser<T> tParser))
             {
-                ThisMod.Error($"{nameof(StringKeyedDictionaryParser<T>)} failed to find {nameof(IValueParser)} for {nameof(T)} {typeof(T)}.");
+                Error?.Invoke($"{nameof(StringKeyedDictionaryParser<T>)} failed to find {nameof(IValueParser)} for {nameof(T)} {typeof(T)}.");
                 return null;
             }
 
@@ -33,22 +48,22 @@ namespace UDEC_DLC_RuinsWilds.Mod.Common.ValueParsers
             return output;
         }
 
-        public IDictionary<string, T> Parse(ReadOnlySpan<char> Value)
+        public Dictionary<string, T> Parse(ReadOnlySpan<char> Value)
             => Parse(Value.ToString())
             ;
 
-        public string Compose(IDictionary<string, T> Value)
+        public string Compose(Dictionary<string, T> Value)
         {
-            if (!IValueParser.TryGetParser(out IValueParser<KeyValuePair<string, T>> kvpTParser))
+            if (!IValueParser.TryGetParser(out IValueParser<ValueParserPair<string, T>> parserPairParser))
             {
-                ThisMod.Error($"{nameof(StringKeyedDictionaryParser<T>)} failed to find {nameof(IValueParser)} for {typeof(KeyValuePair<string, T>)}.");
+                Error?.Invoke($"{nameof(StringKeyedDictionaryParser<T>)} failed to find {nameof(IValueParser)} for {typeof(ValueParserPair<string, T>)}.");
                 return null;
             }
 
             return Value
                 .Aggregate(
                     seed: (string)null,
-                    func: (a, n) => kvpTParser.Compose(n) is string entry ? DoubleSemicolonDelimitedAggregator(a, entry) : a)
+                    func: (a, n) => parserPairParser.Compose(n) is string entry ? DoubleSemicolonDelimitedAggregator(a, entry) : a)
                 ;
         }
     }
@@ -77,15 +92,30 @@ namespace UDEC_DLC_RuinsWilds.Mod.Common.ValueParsers
     {
         private static ModInfo ThisMod => ModManager.GetMod(typeof(StringKeyedDictionaryParser<T>).Assembly);
 
+        private static Action<object> _Error;
+        private static Action<object> Error
+        {
+            get
+            {
+                if (_Error == null)
+                {
+                    _Error = ThisMod.Error;
+                    if (ModManager.GetMod(typeof(T).Assembly) is ModInfo otherMod)
+                        _Error = otherMod.Error;
+                }
+                return _Error;
+            }
+        }
+
         public StringMap<T> Parse(string Value)
         {
-            if (!IValueParser.TryGetParser(out IValueParser<IDictionary<string, T>> dictionaryParser))
+            if (!IValueParser.TryGetParser(out IValueParser<Dictionary<string, T>> dictionaryParser))
             {
-                ThisMod.Error($"{nameof(StringMapParser<T>)} failed to find {nameof(IValueParser)} for {typeof(IDictionary<string, T>)}.");
+                Error?.Invoke($"{nameof(StringMapParser<T>)} failed to find {nameof(IValueParser)} for {typeof(Dictionary<string, T>)}.");
                 return null;
             }
 
-            if (dictionaryParser.Parse(Value) is not IDictionary<string, T> baseParsed)
+            if (dictionaryParser.Parse(Value) is not Dictionary<string, T> baseParsed)
                 return null;
 
             var output = new StringMap<T>(baseParsed.Count);
@@ -101,9 +131,9 @@ namespace UDEC_DLC_RuinsWilds.Mod.Common.ValueParsers
 
         public string Compose(StringMap<T> Value)
         {
-            if (!IValueParser.TryGetParser(out IValueParser<IDictionary<string, T>> dictionaryParser))
+            if (!IValueParser.TryGetParser(out IValueParser<Dictionary<string, T>> dictionaryParser))
             {
-                ThisMod.Error($"{nameof(StringMapParser<T>)} failed to find {nameof(IValueParser)} for {typeof(IDictionary<string, T>)}.");
+                Error?.Invoke($"{nameof(StringMapParser<T>)} failed to find {nameof(IValueParser)} for {typeof(Dictionary<string, T>)}.");
                 return null;
             }
 

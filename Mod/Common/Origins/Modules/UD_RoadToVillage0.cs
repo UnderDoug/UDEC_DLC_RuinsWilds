@@ -46,6 +46,7 @@ namespace XRL.Modules.Origins
 
         public bool Restrict2D = true;
         public int? MinimumLength;
+        public int? MaximumLength;
         public bool GuaranteeFirstSignpost;
         public int? SignpostChance;
         public int? CrossroadSignpostChance;
@@ -98,7 +99,8 @@ namespace XRL.Modules.Origins
             Location3D End,
             bool Restrict2D,
             int MinPathZ,
-            int? MinRoadLength = null
+            int? MinRoadLength = null,
+            int? MaxRoadLength = null
             )
         {
             var steps = ScopeDisposedList<Location3D>.GetFromPool();
@@ -110,11 +112,12 @@ namespace XRL.Modules.Origins
             MetricsManager.LogModInfo(ThisMod, $"{nameof(BuildRoadAsLoopErasedWalkToNetwork)}, {nameof(restrained)}: {restrained}, {nameof(Start)}: [{Start}], {nameof(End)}: [{End}], distance: {Start.Distance(End)}, {nameof(Restrict2D)}: {Restrict2D}");
 
             int currentStep = 0;
+            Location3D step = null;
             Log($"Generating Path...", Indent: 1);
             for (int i = 0; i < 20000; i++)
             {
                 var originalDir = direction;
-                var step = steps[^1].StepFrom(ref direction, End, Restrict2D, Math.Max(10, MinPathZ));
+                step = steps[^1].StepFrom(ref direction, End, Restrict2D, Math.Max(10, MinPathZ));
                 Log($"[{i,5}:{(restrained ? "r" : "u")}] current: [{steps[^1]}], direction: {originalDir}, next: [{step}], fromEnd: {Math.Round(step.Distance(End), 2):0.00}, steps: {currentStep}", Indent: 2);
                 if (step == End)
                 {
@@ -125,17 +128,8 @@ namespace XRL.Modules.Origins
                         Log($"Finished with {steps.Count()} {nameof(steps)}", Indent: 1);
                         return steps;
                     }
-
                     Log($"Too short at {steps.Count()} {nameof(steps)}, want {MinRoadLength}", Indent: 1);
-                    distanceByStep.Clear();
-                    steps.Clear();
-                    step = Start;
-                    steps.Add(Start);
-                    distanceByStep.Add(step, 0);
-                    currentStep = 0;
-
-                    direction = GetStartingDirection(Start, End, Restrict2D);
-
+                    StartOver();
                     continue;
                 }
                 if (distanceByStep.TryGetValue(step, out var distance))
@@ -153,12 +147,30 @@ namespace XRL.Modules.Origins
                     distanceByStep[step] = currentStep;
                     steps.Add(step);
                 }
+                if (MaxRoadLength.HasValue
+                    && steps.Count > MaxRoadLength)
+                {
+                    Log($"Too long at {steps.Count()} {nameof(steps)}, want {MaxRoadLength}", Indent: 1);
+                    StartOver();
+                    continue;
+                }
                 currentStep++;
             }
             return MinRoadLength != null
-                ? BuildRoadAsLoopErasedWalkToNetwork(Start, End, Restrict2D, MinPathZ, null)
+                ? BuildRoadAsLoopErasedWalkToNetwork(Start, End, Restrict2D, MinPathZ, null, null)
                 : null
                 ;
+
+            void StartOver()
+            {
+                distanceByStep.Clear();
+                steps.Clear();
+                step = Start;
+                steps.Add(Start);
+                distanceByStep.Add(step, 0);
+                currentStep = 0;
+                direction = GetStartingDirection(Start, End, Restrict2D);
+            }
         }
 
         private static void RequireRoadBuilderForSteps(
@@ -351,6 +363,11 @@ namespace XRL.Modules.Origins
                             Alias: nameof(MinimumLength).InitLower(),
                             Argument: MinimumLength.GetValueOrDefault());
 
+                    if (MaximumLength.HasValue)
+                        rB.AddArgument(
+                            Alias: nameof(MaximumLength).InitLower(),
+                            Argument: MaximumLength.GetValueOrDefault());
+
                     if (SignpostChance.HasValue)
                         rB.AddArgument(
                             Alias: nameof(SignpostChance).InitLower(),
@@ -467,7 +484,7 @@ namespace XRL.Modules.Origins
 
             Builder = joppaWorldBuilder;
             if (VillageLocation != null)
-                Path = BuildRoadAsLoopErasedWalkToNetwork(Start, VillageLocation, Restrict2D, MinPathZ, MinimumLength);
+                Path = BuildRoadAsLoopErasedWalkToNetwork(Start, VillageLocation, Restrict2D, MinPathZ, MinimumLength, MaximumLength);
             else
                 ThisMod.Warn($"Failed to determine {nameof(VillageLocation)}.");
 

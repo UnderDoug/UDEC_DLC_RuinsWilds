@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+
 using ConsoleLib.Console;
+
 using XRL.Core;
 using XRL.Formatting;
 using XRL.Rules;
@@ -8,9 +11,10 @@ using XRL.UI;
 using XRL.World.Capabilities;
 using XRL.World.Effects;
 
+using UDEC_DLC_RuinsWilds.Mod;
+
 namespace XRL.World.Parts
 {
-
     [Serializable]
     public class UDEC_ConsumableLightSourceProperties : IScribedPart
     {
@@ -22,13 +26,11 @@ namespace XRL.World.Parts
         public GameObject LastThrower;
 
         public string LightSound;
-
         public string ExtinguishSound;
 
         public int FrameOffset;
 
         public bool ChangeColorString;
-
         public bool ChangeDetailColor;
 
         public bool LiquidExtinguishes = true;
@@ -39,17 +41,19 @@ namespace XRL.World.Parts
         public string UnlitTile;
         public string UnlitDetail;
 
+        [Copy(CopyType.Populate)]
         public Dictionary<int, string> LitTags;
+        [Copy(CopyType.Populate)]
         public Dictionary<int, string> UnlitTags;
 
         public string BurnoutMessage = "=object.t's= =subject.name= burns out!";
 
-        public List<char> FlickerColors;
+        [Copy(CopyType.Populate)]
+        public List<string> FlickerColors;
         public char FlickerDefault;
 
-        private LightSource _pLight;
-
-        private LightSource pLight => _pLight ?? (_pLight = ParentObject.GetPart<LightSource>());
+        private LightSource _LightSource;
+        private LightSource LightSource => _LightSource ??= ParentObject.GetPart<LightSource>();
 
         public override void Write(GameObject Basis, SerializationWriter Writer)
         {
@@ -59,34 +63,39 @@ namespace XRL.World.Parts
 
         public override bool SameAs(IPart p)
         {
-            UDEC_ConsumableLightSourceProperties UDEC_ConsumableLightSourceProperties = p as UDEC_ConsumableLightSourceProperties;
-            if (UDEC_ConsumableLightSourceProperties.Fuel != Fuel)
-            {
+            var lightSourceProps = p as UDEC_ConsumableLightSourceProperties;
+
+            if (lightSourceProps.Fuel != Fuel)
                 return false;
-            }
-            if (UDEC_ConsumableLightSourceProperties.ChangeColorString != ChangeColorString)
-            {
+
+            if (lightSourceProps.ChangeColorString != ChangeColorString)
                 return false;
-            }
-            if (UDEC_ConsumableLightSourceProperties.ChangeDetailColor != ChangeDetailColor)
-            {
+
+            if (lightSourceProps.ChangeDetailColor != ChangeDetailColor)
                 return false;
-            }
-            if (UDEC_ConsumableLightSourceProperties.LiquidExtinguishes != LiquidExtinguishes)
-            {
+
+            if (lightSourceProps.LiquidExtinguishes != LiquidExtinguishes)
                 return false;
-            }
+
             return base.SameAs(p);
         }
 
         public override bool WantEvent(int ID, int cascade)
-        {
-            if (!base.WantEvent(ID, cascade) && ID != AddedToInventoryEvent.ID && ID != AfterThrownEvent.ID && (ID != EffectAppliedEvent.ID || !LiquidExtinguishes) && ID != SingletonEvent<EndTurnEvent>.ID && ID != EquippedEvent.ID && (ID != EnteredCellEvent.ID || !LiquidExtinguishes) && ID != PooledEvent<GetDisplayNameEvent>.ID && ID != GetInventoryActionsEvent.ID && ID != InventoryActionEvent.ID && ID != SingletonEvent<RadiatesHeatEvent>.ID && ID != SuspendingEvent.ID)
-            {
-                return ID == UnequippedEvent.ID;
-            }
-            return true;
-        }
+            => base.WantEvent(ID, cascade)
+            || ID == EndTurnEvent.ID
+            || ID == AddedToInventoryEvent.ID
+            || ID == EquippedEvent.ID
+            || ID == UnequippedEvent.ID
+            || ID == GetInventoryActionsEvent.ID
+            || ID == InventoryActionEvent.ID
+            || ID == GetDisplayNameEvent.ID
+            || ID == EnteredCellEvent.ID
+            || ID == AfterThrownEvent.ID
+            || ID == RadiatesHeatEvent.ID
+            || ID == SuspendingEvent.ID
+            || (LiquidExtinguishes && ID == EffectAppliedEvent.ID)
+            || ID == GetDebugInternalsEvent.ID
+            ;
 
         public override bool HandleEvent(AddedToInventoryEvent E)
         {
@@ -110,7 +119,7 @@ namespace XRL.World.Parts
         {
             if (LiquidExtinguishes)
             {
-                LightSource lightSource = pLight;
+                LightSource lightSource = LightSource;
                 if (lightSource != null && lightSource.Lit && IsUnlightableBecauseOfSubmersion(E.Cell))
                 {
                     Extinguish();
@@ -123,7 +132,7 @@ namespace XRL.World.Parts
         {
             if (LiquidExtinguishes && E.Effect is LiquidCovered fX)
             {
-                LightSource lightSource = pLight;
+                LightSource lightSource = LightSource;
                 if (lightSource != null && lightSource.Lit && IsUnlightableBecauseOfLiquidCovering(fX))
                 {
                     Extinguish();
@@ -133,22 +142,18 @@ namespace XRL.World.Parts
         }
 
         public override bool HandleEvent(RadiatesHeatEvent E)
-        {
-            if (pLight.Lit)
-            {
-                return false;
-            }
-            return base.HandleEvent(E);
-        }
+            => !LightSource.Lit
+            && base.HandleEvent(E)
+            ;
 
         public override bool HandleEvent(GetDisplayNameEvent E)
         {
             if (!ParentObject.HasPart<Flame>())
             {
                 int order;
-                if (pLight.Lit)
+                if (LightSource.Lit)
                 {
-                    E.AddAdjective(IComponent<GameObject>._S("UDEC_RuinsWilds ConsumableLightSource Display Name - Adjective", "lit", -40, out order), order);
+                    E.AddAdjective(_S("UDEC_RuinsWilds ConsumableLightSource Display Name - Adjective", "lit", -40, out order), order);
                     E.AddTag(getLitTag(out order), order);
                 }
                 else
@@ -200,7 +205,7 @@ namespace XRL.World.Parts
             }
             if (Options.AutoTorch && InHand)
             {
-                if (pLight.Lit)
+                if (LightSource.Lit)
                 {
                     if (equipped != null && equipped.IsPlayer() && equipped.IsUnderSky() && IsDay())
                     {
@@ -222,7 +227,7 @@ namespace XRL.World.Parts
                     }
                 }
             }
-            if (pLight.Lit)
+            if (LightSource.Lit)
             {
                 if (Fuel > 0)
                 {
@@ -275,14 +280,10 @@ namespace XRL.World.Parts
         {
             if (InHand && ParentObject.Equipped != null)
             {
-                if (pLight.Lit)
-                {
+                if (LightSource.Lit)
                     E.AddXMLAction("TorchExtinguish");
-                }
                 else
-                {
                     E.AddXMLAction("TorchLight");
-                }
             }
             return base.HandleEvent(E);
         }
@@ -292,32 +293,57 @@ namespace XRL.World.Parts
             if (E.Command == "TorchLight")
             {
                 if (!E.Actor.CheckFrozen(Telepathic: false, Telekinetic: true))
-                {
                     return false;
-                }
+
                 if (IsUnlightableBecauseOfLiquidCovering())
-                {
-                    return E.Actor.Fail(IComponent<GameObject>._T("UDEC_RuinsWilds ConsumableLightSource Light Fail (covered)", "You cannot light =object.the.name= because of the liquid =object.it.is= covered in.").SetSubject(E.Actor).SetObject(ParentObject)
+                    return E.Actor.Fail(_T("UDEC_RuinsWilds ConsumableLightSource Light Fail (covered)", "You cannot light =object.the.name= because of the liquid =object.it.is= covered in.").SetSubject(E.Actor).SetObject(ParentObject)
                         .ToString());
-                }
+
                 if (IsUnlightableBecauseOfSubmersion())
-                {
-                    return E.Actor.Fail(IComponent<GameObject>._T("UDEC_RuinsWilds ConsumableLightSource Light Fail (submerged)", "You cannot light =object.the.name= because of the liquid =object.it.is= submerged in.").SetSubject(E.Actor).SetObject(ParentObject)
+                    return E.Actor.Fail(_T("UDEC_RuinsWilds ConsumableLightSource Light Fail (submerged)", "You cannot light =object.the.name= because of the liquid =object.it.is= submerged in.").SetSubject(E.Actor).SetObject(ParentObject)
                         .ToString());
-                }
+
                 E.Actor.UseEnergy(1000);
                 Light();
             }
-            else if (E.Command == "TorchExtinguish")
+            else
+            if (E.Command == "TorchExtinguish")
             {
                 if (!E.Actor.CheckFrozen(Telepathic: false, Telekinetic: true))
-                {
                     return false;
-                }
+
                 E.Actor.UseEnergy(1000);
                 Extinguish();
             }
             return base.HandleEvent(E);
+        }
+
+        public override bool HandleEvent(GetDebugInternalsEvent E)
+        {
+            E.AddEntry(this, nameof(Fuel), Fuel);
+            E.AddEntry(this, nameof(InHand), InHand);
+            E.AddEntry(this, nameof(LastThrower), LastThrower?.DebugName);
+            E.AddEntry(this, nameof(LightSound), LightSound);
+            E.AddEntry(this, nameof(FrameOffset), FrameOffset);
+            E.AddEntry(this, nameof(ChangeColorString), ChangeColorString);
+            E.AddEntry(this, nameof(ChangeDetailColor), ChangeDetailColor);
+            E.AddEntry(this, nameof(LiquidExtinguishes), LiquidExtinguishes);
+            E.AddEntry(this, nameof(LitTile), LitTile);
+            E.AddEntry(this, nameof(LitDetail), LitDetail);
+            E.AddEntry(this, nameof(UnlitTile), UnlitTile);
+            E.AddEntry(this, nameof(UnlitDetail), UnlitDetail);
+            E.AddEntry(this, nameof(LitTags), LitTags?.Aggregate((string)null, KeyValuePairNewLineAggregator) ?? "empty");
+            E.AddEntry(this, nameof(UnlitTags), UnlitTags?.Aggregate((string)null, KeyValuePairNewLineAggregator) ?? "empty");
+            E.AddEntry(this, nameof(BurnoutMessage), BurnoutMessage);
+            E.AddEntry(this, nameof(FlickerColors), FlickerColors?.Aggregate((string)null, ListCommaAggregator) ?? "empty");
+            E.AddEntry(this, nameof(FlickerDefault), FlickerDefault.ToString());
+            return base.HandleEvent(E);
+            static string KeyValuePairNewLineAggregator<TKey, TValue>(string Accumulator, KeyValuePair<TKey, TValue> Next)
+                => Accumulator + (!Accumulator.IsNullOrEmpty() ? "\n" : null) + $"{Next.Key}: {Next.Value}"
+                ;
+            static string ListCommaAggregator<T>(string Accumulator, T Next)
+                => Accumulator + (!Accumulator.IsNullOrEmpty() ? "," : null) + $"{Next}"
+                ;
         }
 
         public void Light()
@@ -325,7 +351,7 @@ namespace XRL.World.Parts
             if (Fuel > 0)
             {
                 PlayWorldSound(LightSound);
-                pLight.Lit = true;
+                LightSource.Lit = true;
                 ParentObject.Render.Tile = LitTile;
                 ParentObject.Render.DetailColor = LitDetail;
             }
@@ -336,12 +362,12 @@ namespace XRL.World.Parts
             //foreach(KeyValuePair<int, string> item in LitTags)
             //    if (Fuel >= item.Key)
             //        return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", item.Value, -40, out order);
-            return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", "Some default value likely never seen", -40, out order);
-
-            //foreach ((int fuelThreshold, string tagValue) in LitTags)
-            //    if (Fuel >= fuelThreshold)
-            //        return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", tagValue, -40, out order);
             //return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", "Some default value likely never seen", -40, out order);
+
+            foreach ((int fuelThreshold, string tagValue) in LitTags.IteratorSafe())
+                if (Fuel >= fuelThreshold)
+                    return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", tagValue, -40, out order);
+            return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", "Some default value likely never seen", -40, out order);
         }
 
         private string getUnlitTag(out int order)
@@ -349,38 +375,37 @@ namespace XRL.World.Parts
             //foreach(KeyValuePair<int, string> item in UnlitTags)
             //    if (Fuel < item.Key)
             //        return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", item.Value, -40, out order);
-            return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", "Some default value likely never seen", -40, out order);
-
-            //foreach ((int fuelThreshold, string tagValue) in UnlitTags)
-            //    if (Fuel >= fuelThreshold)
-            //        return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", tagValue, -40, out order);
             //return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", "Some default value likely never seen", -40, out order);
+
+            foreach ((int fuelThreshold, string tagValue) in UnlitTags.IteratorSafe())
+                if (Fuel >= fuelThreshold)
+                    return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", tagValue, -40, out order);
+            return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", "Some default value likely never seen", -40, out order);
         }
 
         public void Extinguish()
         {
             PlayWorldSound(ExtinguishSound);
-            pLight.Lit = false;
+            LightSource.Lit = false;
             ParentObject.Render.Tile = UnlitTile;
             ParentObject.Render.DetailColor = UnlitDetail;
         }
 
         public override bool Render(RenderEvent E)
         {
-            if ((ChangeColorString || ChangeDetailColor) && pLight.Lit)
+            if ((ChangeColorString || ChangeDetailColor) && LightSource.Lit && !FlickerColors.IsNullOrEmpty())
             {
                 int num = (XRLCore.CurrentFrame + FrameOffset) % 60;
                 if (!Options.DisableTextAnimationEffects)
                 {
                     FrameOffset += Stat.Random(1, 5);
                 }
-
                 int d = 60 / FlickerColors.Count;
                 char c = FlickerDefault;
                 for (int i=0; i<FlickerColors.Count; i++)
                 {
                     if (num < (i+1)*d)
-                        c = FlickerColors[i];
+                        c = FlickerColors[i][0];
                 }
 
                 /*

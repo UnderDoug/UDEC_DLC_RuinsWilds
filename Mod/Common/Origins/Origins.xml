@@ -131,7 +131,8 @@
     <module Name="Signpost Road To Village">
       <class>UD_RoadToVillage0</class>
       <Restrict2D>false</Restrict2D>
-      <minimumLength>15</minimumLength>
+      <minimumLength>20</minimumLength>
+      <maximumLength>65</maximumLength>
       <guaranteeFirstSignpost>true</guaranteeFirstSignpost>
       <signpostChance>100</signpostChance>
       <crossroadSignpostChance>100</crossroadSignpostChance>
