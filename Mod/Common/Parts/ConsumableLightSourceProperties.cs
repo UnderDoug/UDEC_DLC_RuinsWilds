@@ -369,10 +369,19 @@ namespace XRL.World.Parts
             return base.HandleEvent(E);
         }
 
+        private bool IsAdjancetToActor(GameObject Actor)
+            => ParentObject.CurrentCell != null
+            && Actor?.CurrentCell is Cell actorCell
+            && ParentObject.CurrentCell.GetAdjacentCells().Contains(actorCell)
+            ;
+
         public override bool HandleEvent(GetInventoryActionsEvent E)
         {
-            if (InHand
-                && ParentObject.Equipped != null)
+            if ((InHand
+                    && ParentObject.Equipped != null)
+                || (!InHand
+                    && ParentObject.Holder == null
+                    && IsAdjancetToActor(E.Actor)))
             {
                 if (LightSource.Lit)
                     E.AddXMLAction("TorchExtinguish");
