@@ -42,7 +42,7 @@
     <part Name="Commerce" Value="1" />
     <part Name="Description" Short="A stubby wick protrudes from a length of wax." />
     <part Name="Stacker" />
-    <!-- <part Name="AnimatedMaterialFire" /> -->
+    <!--part Name="AnimatedMaterialFire" /-->
     <part Name="LightSource" Lit="false" Radius="3" />
     <part Name="UDEC_ConsumableLightSourceProperties" Fuel="1000" ChangeDetailColor="true"
           LightSound="Sounds/Interact/sfx_interact_torch_light" ExtinguishSound="Sounds/Interact/sfx_interact_torch_extinguish"
@@ -51,20 +51,23 @@
           UnlitTags="700::(unburnt);;400::(half-burnt);;100::(mostly burnt);;0::(nearly extinguished)"
           FlickerColors="o,R,O,W" FlickerDefault="G"
           >
-      <!--
-      <LitTags Key="700" Value="({{Y|blazing}})" />
+      <!--LitTags Key="700" Value="({{Y|blazing}})" />
       <LitTags Key="400" Value="({{W|bright}})" />
       <LitTags Key="100" Value="({{w|dim}})" />
       <LitTags Key="0" Value="({{r|smouldering}})" />
       <UnlitTags Key="700" Value="(unburnt)" />
       <UnlitTags Key="400" Value="(half-burnt)" />
       <UnlitTags Key="100" Value="(mostly burnt)" />
-      <UnlitTags Key="0" Value="(nearly extinguished)" />
-      -->
+      <UnlitTags Key="0" Value="(nearly extinguished)" /-->
     </part>
     <part Name="LiquidRepellent" Liquids="water,cider,wine" />
     <part Name="TemperatureOnHit" RequiresLit="true" Amount="3d10" Max="true" MaxTemp="300" OnWielderHit="false" />
     <tag Name="EquipSound" Value="sfx_equip_material_torch" />
+    <tag Name="AggregateWith" Value="UDEC WaxCandle" />
+  </object>
+
+  <object Name="UDEC WaxCandle Lit" Inherits="UDEC WaxCandle">
+    <part Name="LightSource" Lit="true" />
   </object>
 
   <object Name="UDEC PlastiferHandLamp" Inherits="LightSource">

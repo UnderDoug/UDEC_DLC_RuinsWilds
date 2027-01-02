@@ -192,6 +192,8 @@ namespace XRL.World.Parts
             || ID == UnequippedEvent.ID
             || ID == GetInventoryActionsEvent.ID
             || ID == InventoryActionEvent.ID
+            || ID == CanSmartUseEvent.ID
+            || ID == CommandSmartUseEvent.ID
             || ID == GetDisplayNameEvent.ID
             || ID == EnteredCellEvent.ID
             || ID == AfterThrownEvent.ID
@@ -391,33 +393,73 @@ namespace XRL.World.Parts
             return base.HandleEvent(E);
         }
 
+        public bool AttemptLight(GameObject Actor)
+        {
+            if (!Actor.CheckFrozen(Telepathic: false, Telekinetic: true))
+                return false;
+
+            if (IsUnlightableBecauseOfLiquidCovering())
+                return Actor.Fail(_T("UDEC_RuinsWilds ConsumableLightSource Light Fail (covered)", "You cannot light =object.the.name= because of the liquid =object.it.is= covered in.").SetSubject(Actor).SetObject(ParentObject)
+                    .ToString());
+
+            if (IsUnlightableBecauseOfSubmersion())
+                return Actor.Fail(_T("UDEC_RuinsWilds ConsumableLightSource Light Fail (submerged)", "You cannot light =object.the.name= because of the liquid =object.it.is= submerged in.").SetSubject(Actor).SetObject(ParentObject)
+                    .ToString());
+
+            Actor.UseEnergy(1000);
+            Light();
+            return true;
+        }
+
+        public bool AttemptExtinguish(GameObject Actor)
+        {
+            if (!Actor.CheckFrozen(Telepathic: false, Telekinetic: true))
+                return false;
+
+            Actor.UseEnergy(1000);
+            Extinguish();
+            return true;
+        }
+
         public override bool HandleEvent(InventoryActionEvent E)
         {
             if (E.Command == "TorchLight")
             {
-                if (!E.Actor.CheckFrozen(Telepathic: false, Telekinetic: true))
-                    return false;
-
-                if (IsUnlightableBecauseOfLiquidCovering())
-                    return E.Actor.Fail(_T("UDEC_RuinsWilds ConsumableLightSource Light Fail (covered)", "You cannot light =object.the.name= because of the liquid =object.it.is= covered in.").SetSubject(E.Actor).SetObject(ParentObject)
-                        .ToString());
-
-                if (IsUnlightableBecauseOfSubmersion())
-                    return E.Actor.Fail(_T("UDEC_RuinsWilds ConsumableLightSource Light Fail (submerged)", "You cannot light =object.the.name= because of the liquid =object.it.is= submerged in.").SetSubject(E.Actor).SetObject(ParentObject)
-                        .ToString());
-
-                E.Actor.UseEnergy(1000);
-                Light();
+                if (AttemptLight(E.Actor))
+                    E.RequestInterfaceExit();
             }
             else
             if (E.Command == "TorchExtinguish")
             {
-                if (!E.Actor.CheckFrozen(Telepathic: false, Telekinetic: true))
-                    return false;
-
-                E.Actor.UseEnergy(1000);
-                Extinguish();
+                if (AttemptExtinguish(E.Actor))
+                    E.RequestInterfaceExit();
             }
+            return base.HandleEvent(E);
+        }
+
+        public override bool HandleEvent(CanSmartUseEvent E)
+        {
+            if (!InHand
+                && ParentObject.Holder == null
+                && IsAdjancetToActor(E.Actor))
+                return false; // this is one of those "false means yes" events.
+
+            return base.HandleEvent(E);
+        }
+
+        public override bool HandleEvent(CommandSmartUseEvent E)
+        {
+            if (!LightSource.Lit)
+            {
+                if (AttemptLight(E.Actor))
+                    E.RequestInterfaceExit();
+            }
+            else
+            {
+                if (AttemptExtinguish(E.Actor))
+                    E.RequestInterfaceExit();
+            }
+
             return base.HandleEvent(E);
         }
 
@@ -513,21 +555,32 @@ namespace XRL.World.Parts
 
         public override bool Render(RenderEvent E)
         {
+            char c = FlickerDefault;
             if (WantsColorChange()
                 && LightSource.Lit
                 && !FlickerColors.IsNullOrEmpty())
             {
-                int frame = (XRLCore.CurrentFrame + FrameOffset) % 60;
+                double frame = (XRLCore.CurrentFrame + FrameOffset) % (20.0 * FlickerColors.Count); // double so that Math.Floor works
+                // 20 frames per color works out to about the same rate as torches.
+                // we could put this into its own field too and let the xml control it.
 
                 if (!Options.DisableTextAnimationEffects)
                     FrameOffset += Stat.Random(1, 5);
 
-                int d = (int)Math.Floor(60f / FlickerColors.Count);
-                char c = FlickerDefault;
-                for (int i = 0; i< FlickerColors.Count; i++)
+                /*int d = (int)Math.Floor(60f / FlickerColors.Count);
+                for (int i = 0; i < FlickerColors.Count; i++)
                     if (frame < (i + 1) * d)
-                        c = FlickerColors[i][0];
+                        c = FlickerColors[i][0];*/
 
+                // this creates a flicker effect, feel free to deconstruct it and adjust the above if needed
+                var index = (int)Math.Floor(frame / 20.0);
+                c = FlickerColors[index][0]; // string are arrays (char[]), [0] on a string gives you the first char.
+                // UnityEngine.Debug.Log($"frame: {frame}/{(20.0 * FlickerColors.Count)}, index: {index}/{FlickerColors.Count - 1}");
+                // The above was just so I could reason out the math.
+            }
+            if (WantsColorChange()
+                && LightSource.Lit)
+            {
                 if (ChangeColorString
                     || (ChangeDetailColor
                         && !Options.UseTiles))
