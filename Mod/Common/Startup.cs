@@ -21,6 +21,7 @@ namespace UDEC_DLC_RuinsWilds.Mod
         public static void AdjustBlueprintLoaders()
         {
             ModuleBlueprint.Loader.ElementHandlers["[Default]"] = AlternateHandleDefaultNode;
+            PartBlueprint.Loader.ElementHandlers["[Default]"] = AlternateHandleDefaultNode;
         }
 
         public static void AlternateHandleDefaultNode(ModuleBlueprint Basis, BlueprintReader Reader)
