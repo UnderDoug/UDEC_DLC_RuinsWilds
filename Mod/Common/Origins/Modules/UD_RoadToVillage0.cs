@@ -60,6 +60,8 @@ namespace XRL.Modules.Origins
             { "There is a road between your starting zone and the nearby village.", DefaultDescriptionPriority }
         };
 
+        public int MaxPathingStepAttemps = 20000;
+
         private RandomWilds GetRandomWildsModule()
             => Embark.GetOriginModules().FirstOrDefault(om => om is RandomWilds) as RandomWilds
             ;
@@ -99,6 +101,7 @@ namespace XRL.Modules.Origins
             Location3D End,
             bool Restrict2D,
             int MinPathZ,
+            int MaxPathingStepAttemps,
             int? MinRoadLength = null,
             int? MaxRoadLength = null
             )
@@ -114,7 +117,7 @@ namespace XRL.Modules.Origins
             int currentStep = 0;
             Location3D step = null;
             Log($"Generating Path...", Indent: 1);
-            for (int i = 0; i < 20000; i++)
+            for (int i = 0; i < MaxPathingStepAttemps; i++)
             {
                 var originalDir = direction;
                 step = steps[^1].StepFrom(ref direction, End, Restrict2D, Math.Max(10, MinPathZ));
@@ -157,7 +160,7 @@ namespace XRL.Modules.Origins
                 currentStep++;
             }
             return MinRoadLength != null
-                ? BuildRoadAsLoopErasedWalkToNetwork(Start, End, Restrict2D, MinPathZ, null, null)
+                ? BuildRoadAsLoopErasedWalkToNetwork(Start, End, Restrict2D, MinPathZ, MaxPathingStepAttemps, null, null)
                 : null
                 ;
 
@@ -479,14 +482,21 @@ namespace XRL.Modules.Origins
             }
 
             VillageLocation = Location3D.GetFromZoneID(E.Info?.targetZone);
+            Builder = joppaWorldBuilder;
 
             UnityEngine.Debug.Log($"{nameof(UD_SignpostBuilder)}: {nameof(Start)} [{Start}], {nameof(Village)} [{VillageLocation}]");
 
-            Builder = joppaWorldBuilder;
-            if (VillageLocation != null)
-                Path = BuildRoadAsLoopErasedWalkToNetwork(Start, VillageLocation, Restrict2D, MinPathZ, MinimumLength, MaximumLength);
-            else
+            if (VillageLocation == null)
                 ThisMod.Warn($"Failed to determine {nameof(VillageLocation)}.");
+            else
+                Path = BuildRoadAsLoopErasedWalkToNetwork(
+                    Start: Start,
+                    End: VillageLocation,
+                    Restrict2D: Restrict2D,
+                    MinPathZ: MinPathZ,
+                    MaxPathingStepAttemps: MaxPathingStepAttemps,
+                    MinRoadLength: MinimumLength,
+                    MaxRoadLength: MaximumLength);
 
             return base.HandleEvent(E);
         }

@@ -138,6 +138,7 @@
       <crossroadSignpostChance>100</crossroadSignpostChance>
       <minPathZ>11</minPathZ>
       <description Key="Signposted road between starting zone and nearby village.">1000</description>
+      <maxPathingStepAttemps>25000</maxPathingStepAttemps>
     </module>
     <module Name="Start Zone is Checkpoint">
       <class>UD_StartZoneWidgets</class>
