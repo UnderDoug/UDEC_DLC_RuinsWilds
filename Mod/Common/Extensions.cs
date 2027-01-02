@@ -85,7 +85,7 @@ namespace UDEC_DLC_RuinsWilds.Mod
             if (keys.IsNullOrEmpty())
                 return Default;
 
-            keys.StableSortInPlace((x, y) => x.CompareTo(y));
+            keys.StableSortInPlace((x, y) => -x.CompareTo(y));
 
             return Dictionary[keys.TakeAt(0)];
         }
@@ -103,7 +103,7 @@ namespace UDEC_DLC_RuinsWilds.Mod
             if (keys.IsNullOrEmpty())
                 return Default;
 
-            keys.StableSortInPlace((x, y) => -x.CompareTo(y));
+            keys.StableSortInPlace((x, y) => x.CompareTo(y));
 
             return Dictionary[keys.TakeAt(0)];
         }
