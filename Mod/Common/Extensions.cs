@@ -71,5 +71,41 @@ namespace UDEC_DLC_RuinsWilds.Mod
                 X: ((Location?.X ?? 0) * 3) + ZoneX,
                 Y: ((Location?.Y ?? 0) * 3) + ZoneY)
             ;
+
+        public static T GetHighestAtOrBelowThreshold<T>(
+            this IDictionary<int, T> Dictionary,
+            int Threshold,
+            T Default = default
+            )
+        {
+            if (Dictionary.IsNullOrEmpty())
+                return Default;
+
+            using var keys = ScopeDisposedList<int>.GetFromPoolFilledWith(Dictionary.Keys.Where(i => Threshold >= i));
+            if (keys.IsNullOrEmpty())
+                return Default;
+
+            keys.StableSortInPlace((x, y) => x.CompareTo(y));
+
+            return Dictionary[keys.TakeAt(0)];
+        }
+
+        public static T GetLowestAtOrAboveThreshold<T>(
+            this IDictionary<int, T> Dictionary,
+            int Threshold,
+            T Default = default
+            )
+        {
+            if (Dictionary.IsNullOrEmpty())
+                return Default;
+
+            using var keys = ScopeDisposedList<int>.GetFromPoolFilledWith(Dictionary.Keys.Where(i => Threshold <= i));
+            if (keys.IsNullOrEmpty())
+                return Default;
+
+            keys.StableSortInPlace((x, y) => -x.CompareTo(y));
+
+            return Dictionary[keys.TakeAt(0)];
+        }
     }
 }

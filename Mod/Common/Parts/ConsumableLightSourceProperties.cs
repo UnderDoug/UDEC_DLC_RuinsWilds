@@ -41,13 +41,19 @@ namespace XRL.World.Parts
         public string UnlitTile;
         public string UnlitDetail;
 
+        public string LitAdjective = "lit";
+
+        [NonSerialized]
         [Copy(CopyType.Populate)]
         public Dictionary<int, string> LitTags;
+
+        [NonSerialized]
         [Copy(CopyType.Populate)]
         public Dictionary<int, string> UnlitTags;
 
         public string BurnoutMessage = "=object.t's= =subject.name= burns out!";
 
+        [NonSerialized]
         [Copy(CopyType.Populate)]
         public List<string> FlickerColors;
         public char FlickerDefault;
@@ -59,25 +65,123 @@ namespace XRL.World.Parts
         {
             GameObject.Validate(ref LastThrower);
             base.Write(Basis, Writer);
+
+            Writer.WriteOptimized(LitTags?.Count ?? -1);
+            foreach ((var threshold, var tag) in LitTags.IteratorSafe())
+            {
+                Writer.WriteOptimized(threshold);
+                Writer.WriteOptimized(tag);
+            }
+
+            Writer.WriteOptimized(UnlitTags?.Count ?? -1);
+            foreach ((var threshold, var tag) in UnlitTags.IteratorSafe())
+            {
+                Writer.WriteOptimized(threshold);
+                Writer.WriteOptimized(tag);
+            }
+
+            Writer.WriteOptimized(FlickerColors?.Count ?? -1);
+            foreach (var color in FlickerColors.IteratorSafe())
+                Writer.WriteOptimized(color);
+        }
+
+        public override void Read(GameObject Basis, SerializationReader Reader)
+        {
+            base.Read(Basis, Reader);
+
+            var litTagsCount = Reader.ReadOptimizedInt32();
+            if (litTagsCount >= 0)
+            {
+                LitTags = new(litTagsCount);
+                for (int i = 0; i < litTagsCount; i++)
+                    LitTags[Reader.ReadOptimizedInt32()] = Reader.ReadOptimizedString();
+            }
+
+            var unlitTagsCount = Reader.ReadOptimizedInt32();
+            if (unlitTagsCount >= 0)
+            {
+                UnlitTags = new(unlitTagsCount);
+                for (int i = 0; i < unlitTagsCount; i++)
+                    UnlitTags[Reader.ReadOptimizedInt32()] = Reader.ReadOptimizedString();
+            }
+
+            var flickerColorsCount = Reader.ReadOptimizedInt32();
+            if (flickerColorsCount >= 0)
+            {
+                FlickerColors = new(flickerColorsCount);
+                for (int i = 0; i < flickerColorsCount; i++)
+                    FlickerColors.Add(Reader.ReadOptimizedString());
+            }
         }
 
         public override bool SameAs(IPart p)
         {
-            var lightSourceProps = p as UDEC_ConsumableLightSourceProperties;
-
-            if (lightSourceProps.Fuel != Fuel)
+            if (p is not UDEC_ConsumableLightSourceProperties lightSourceProps)
                 return false;
 
-            if (lightSourceProps.ChangeColorString != ChangeColorString)
+            if (Fuel != lightSourceProps.Fuel)
                 return false;
 
-            if (lightSourceProps.ChangeDetailColor != ChangeDetailColor)
+            if (InHand != lightSourceProps.InHand)
                 return false;
 
-            if (lightSourceProps.LiquidExtinguishes != LiquidExtinguishes)
+            if (LastThrower != lightSourceProps.LastThrower)
                 return false;
 
-            return base.SameAs(p);
+            if (LightSound != lightSourceProps.LightSound)
+                return false;
+
+            if (ChangeColorString != lightSourceProps.ChangeColorString)
+                return false;
+
+            if (ChangeDetailColor != lightSourceProps.ChangeDetailColor)
+                return false;
+
+            if (LiquidExtinguishes != lightSourceProps.LiquidExtinguishes)
+                return false;
+
+            if (LitTile != lightSourceProps.LitTile)
+                return false;
+
+            if (LitDetail != lightSourceProps.LitDetail)
+                return false;
+
+            if (UnlitTile != lightSourceProps.UnlitTile)
+                return false;
+
+            if (UnlitDetail != lightSourceProps.UnlitDetail)
+                return false;
+
+            if (BurnoutMessage != lightSourceProps.BurnoutMessage)
+                return false;
+
+            if (FlickerDefault != lightSourceProps.FlickerDefault)
+                return false;
+
+            if (FlickerColors?.Count != lightSourceProps.FlickerColors?.Count)
+                return false;
+
+            if (LitTags?.Count != lightSourceProps.LitTags?.Count)
+                return false;
+
+            if (UnlitTags?.Count != lightSourceProps.UnlitTags?.Count)
+                return false;
+
+            for (int i = 0; i < FlickerColors.Count; i++)
+                if (FlickerColors[i] != lightSourceProps.FlickerColors[i])
+                    return false;
+
+            foreach (var key in LitTags.Keys)
+                if (!lightSourceProps.LitTags.TryGetValue(key, out string otherLitTag)
+                    || LitTags[key] != otherLitTag)
+                    return false;
+
+            foreach (var key in UnlitTags.Keys)
+                if (!lightSourceProps.UnlitTags.TryGetValue(key, out string otherUnlitTag)
+                    || UnlitTags[key] != otherUnlitTag)
+                    return false;
+
+            return base.SameAs(lightSourceProps);
         }
 
         public override bool WantEvent(int ID, int cascade)
@@ -108,36 +212,31 @@ namespace XRL.World.Parts
         {
             LastThrower = E.Actor;
             InHand = false;
-            if (!IsUnlightableBecauseOfSubmersion() && !IsUnlightableBecauseOfLiquidCovering())
-            {
+            if (!IsUnlightableBecauseOfSubmersion()
+                && !IsUnlightableBecauseOfLiquidCovering())
                 Light();
-            }
+
             return base.HandleEvent(E);
         }
 
         public override bool HandleEvent(EnteredCellEvent E)
         {
-            if (LiquidExtinguishes)
-            {
-                LightSource lightSource = LightSource;
-                if (lightSource != null && lightSource.Lit && IsUnlightableBecauseOfSubmersion(E.Cell))
-                {
-                    Extinguish();
-                }
-            }
+            if (LiquidExtinguishes
+                && LightSource?.Lit is true
+                && IsUnlightableBecauseOfSubmersion(E.Cell))
+                Extinguish();
+
             return base.HandleEvent(E);
         }
 
         public override bool HandleEvent(EffectAppliedEvent E)
         {
-            if (LiquidExtinguishes && E.Effect is LiquidCovered fX)
-            {
-                LightSource lightSource = LightSource;
-                if (lightSource != null && lightSource.Lit && IsUnlightableBecauseOfLiquidCovering(fX))
-                {
-                    Extinguish();
-                }
-            }
+            if (LiquidExtinguishes
+                && LightSource?.Lit is true
+                && E.Effect is LiquidCovered fX
+                && IsUnlightableBecauseOfLiquidCovering(fX))
+                Extinguish();
+
             return base.HandleEvent(E);
         }
 
@@ -150,15 +249,18 @@ namespace XRL.World.Parts
         {
             if (!ParentObject.HasPart<Flame>())
             {
-                int order;
                 if (LightSource.Lit)
                 {
-                    E.AddAdjective(_S("UDEC_RuinsWilds ConsumableLightSource Display Name - Adjective", "lit", -40, out order), order);
-                    E.AddTag(getLitTag(out order), order);
+                    if (!LitAdjective.IsNullOrEmpty())
+                        E.AddAdjective(_S("UDEC_RuinsWilds ConsumableLightSource Display Name - Adjective", LitAdjective, -40, out int litOrder), litOrder);
+
+                    if (GetLitTag(out int tagOrder) is string litTag)
+                        E.AddTag(litTag, tagOrder);
                 }
                 else
                 {
-                    E.AddTag(getUnlitTag(out order), order);
+                    if (GetUnlitTag(out int tagOrder) is string unlitTag)
+                        E.AddTag(unlitTag, tagOrder);
                 }
             }
             return base.HandleEvent(E);
@@ -172,12 +274,10 @@ namespace XRL.World.Parts
 
         public override bool HandleEvent(EquippedEvent E)
         {
-            if (E.Part != null && E.Part.Type == "Hand")
+            if (E.Part?.Type == "Hand")
             {
                 if (!IsUnlightableBecauseOfLiquidCovering())
-                {
                     Light();
-                }
                 InHand = true;
             }
             else
@@ -198,78 +298,71 @@ namespace XRL.World.Parts
         public override bool HandleEvent(EndTurnEvent E)
         {
             GameObject.Validate(ref LastThrower);
-            GameObject equipped = ParentObject.Equipped;
-            if (equipped != null && equipped.OnWorldMap())
-            {
+            var equipped = ParentObject.Equipped;
+
+            if (equipped?.OnWorldMap() is true)
                 return true;
-            }
-            if (Options.AutoTorch && InHand)
+
+            if (Options.AutoTorch
+                && InHand
+                && equipped?.IsPlayer() is true)
             {
                 if (LightSource.Lit)
                 {
-                    if (equipped != null && equipped.IsPlayer() && equipped.IsUnderSky() && IsDay())
-                    {
+                    if (equipped.IsUnderSky()
+                        && IsDay())
                         Extinguish();
-                    }
                 }
-                else if (equipped != null && equipped.IsPlayer())
+                else
+                if (!IsUnlightableBecauseOfLiquidCovering())
                 {
-                    if (equipped.IsUnderSky() && IsNight())
-                    {
-                        if (!IsUnlightableBecauseOfLiquidCovering())
-                        {
-                            Light();
-                        }
-                    }
-                    else if (equipped.CurrentZone != null && equipped.CurrentZone.Z > 10 && !IsUnlightableBecauseOfLiquidCovering())
-                    {
+                    if ((equipped.IsUnderSky()
+                            && IsNight())
+                        || equipped?.CurrentZone?.Z > 10)
                         Light();
-                    }
                 }
             }
             if (LightSource.Lit)
             {
                 if (Fuel > 0)
-                {
                     Fuel--;
-                }
+
                 if (Fuel <= 0)
                 {
+                    Fuel = 0;
                     Extinguish();
-                    if (equipped != null && equipped.IsPlayer() && !BurnoutMessage.IsNullOrEmpty())
+                    if (equipped?.IsPlayer() is true
+                        && !BurnoutMessage.IsNullOrEmpty())
                     {
-                        AddPlayerMessage(_T("UDEC_RuinsWilds Generic Burnout MessageLog",BurnoutMessage).SetObject(ParentObject.Holder).SetSubject(ParentObject).ToString());
+                        AddPlayerMessage(_T("UDEC_RuinsWilds Generic Burnout MessageLog", BurnoutMessage)
+                            .SetObject(ParentObject.Holder)
+                            .SetSubject(ParentObject)
+                            .ToString());
                         AutoAct.Interrupt();
                     }
                     ParentObject.Destroy(null, Silent: true);
                 }
                 else
                 {
-                    if (ParentObject.Physics.CurrentCell != null)
+                    if (ParentObject.CurrentCell is Cell currentCell)
                     {
                         int phase = ParentObject.GetPhase();
-                        foreach (GameObject item in ParentObject.CurrentCell.GetObjectsWithPartReadonly("Physics"))
+                        foreach (var physicalObjects in currentCell.GetObjectsWithPartReadonly("Physics"))
                         {
-                            if (item == ParentObject)
-                            {
+                            if (physicalObjects == ParentObject)
                                 continue;
-                            }
-                            if (ParentObject.Physics.IsReal)
-                            {
-                                if (item.Physics.Temperature < 400 && Stat.Random(1, 4) == 1)
-                                {
-                                    item.TemperatureChange(400, LastThrower, Radiant: false, MinAmbient: false, MaxAmbient: false, IgnoreResistance: false, phase);
-                                }
-                            }
-                            else if (item.Physics.Temperature < 400 && Stat.Random(1, 4) == 1)
-                            {
-                                item.TemperatureChange(100, LastThrower, Radiant: false, MinAmbient: false, MaxAmbient: false, IgnoreResistance: false, phase);
-                            }
+
+                            if (physicalObjects.Physics.Temperature < 400
+                                && Stat.Random(1, 4) == 1)
+                                physicalObjects.TemperatureChange(
+                                    Amount: ParentObject.Physics.IsReal ? 400 : 100,
+                                    Actor: LastThrower,
+                                    Phase: phase);
                         }
-                    }
-                    if (ParentObject.Physics.IsReal && ParentObject.CurrentCell != null && 8.in100())
-                    {
-                        ParentObject.Smoke();
+
+                        if (ParentObject.Physics.IsReal
+                            && 8.in100())
+                            ParentObject.Smoke();
                     }
                 }
             }
@@ -278,7 +371,8 @@ namespace XRL.World.Parts
 
         public override bool HandleEvent(GetInventoryActionsEvent E)
         {
-            if (InHand && ParentObject.Equipped != null)
+            if (InHand
+                && ParentObject.Equipped != null)
             {
                 if (LightSource.Lit)
                     E.AddXMLAction("TorchExtinguish");
@@ -348,119 +442,105 @@ namespace XRL.World.Parts
 
         public void Light()
         {
-            if (Fuel > 0)
-            {
+            if (Fuel <= 0)
+                return;
+
+            if (!LightSound.IsNullOrEmpty())
                 PlayWorldSound(LightSound);
-                LightSource.Lit = true;
+
+            LightSource.Lit = true;
+
+            if (!LitTile.IsNullOrEmpty())
                 ParentObject.Render.Tile = LitTile;
+
+            if (!LitDetail.IsNullOrEmpty())
                 ParentObject.Render.DetailColor = LitDetail;
-            }
         }
 
-        private string getLitTag(out int order)
+        private string GetLitTag(out int order)
         {
-            //foreach(KeyValuePair<int, string> item in LitTags)
-            //    if (Fuel >= item.Key)
-            //        return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", item.Value, -40, out order);
-            //return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", "Some default value likely never seen", -40, out order);
+            if (LitTags.GetHighestAtOrBelowThreshold(Fuel) is string tag)
+                return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", tag, -40, out order);
 
             foreach ((int fuelThreshold, string tagValue) in LitTags.IteratorSafe())
                 if (Fuel >= fuelThreshold)
                     return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", tagValue, -40, out order);
-            return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (lit)", "Some default value likely never seen", -40, out order);
+
+            order = 0;
+            return null;
         }
 
-        private string getUnlitTag(out int order)
+        private string GetUnlitTag(out int order)
         {
-            //foreach(KeyValuePair<int, string> item in UnlitTags)
-            //    if (Fuel < item.Key)
-            //        return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", item.Value, -40, out order);
-            //return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", "Some default value likely never seen", -40, out order);
+            if (UnlitTags.GetHighestAtOrBelowThreshold(Fuel) is string tag)
+                return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", tag, -40, out order);
 
             foreach ((int fuelThreshold, string tagValue) in UnlitTags.IteratorSafe())
                 if (Fuel >= fuelThreshold)
                     return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", tagValue, -40, out order);
-            return _S("UDEC_RuinsWilds ConsumableLightSource Display Name - Tag (unlit)", "Some default value likely never seen", -40, out order);
+
+            order = 0;
+            return null;
         }
 
         public void Extinguish()
         {
-            PlayWorldSound(ExtinguishSound);
+            if (!ExtinguishSound.IsNullOrEmpty())
+                PlayWorldSound(ExtinguishSound);
+
             LightSource.Lit = false;
-            ParentObject.Render.Tile = UnlitTile;
-            ParentObject.Render.DetailColor = UnlitDetail;
+
+            if (!UnlitTile.IsNullOrEmpty())
+                ParentObject.Render.Tile = UnlitTile;
+
+            if (!UnlitDetail.IsNullOrEmpty())
+                ParentObject.Render.DetailColor = UnlitDetail;
         }
+
+        public bool WantsColorChange()
+            => ChangeColorString
+            || ChangeDetailColor
+            ;
 
         public override bool Render(RenderEvent E)
         {
-            if ((ChangeColorString || ChangeDetailColor) && LightSource.Lit && !FlickerColors.IsNullOrEmpty())
+            if (WantsColorChange()
+                && LightSource.Lit
+                && !FlickerColors.IsNullOrEmpty())
             {
-                int num = (XRLCore.CurrentFrame + FrameOffset) % 60;
+                int frame = (XRLCore.CurrentFrame + FrameOffset) % 60;
+
                 if (!Options.DisableTextAnimationEffects)
-                {
                     FrameOffset += Stat.Random(1, 5);
-                }
-                int d = 60 / FlickerColors.Count;
+
+                int d = (int)Math.Floor(60f / FlickerColors.Count);
                 char c = FlickerDefault;
-                for (int i=0; i<FlickerColors.Count; i++)
-                {
-                    if (num < (i+1)*d)
+                for (int i = 0; i< FlickerColors.Count; i++)
+                    if (frame < (i + 1) * d)
                         c = FlickerColors[i][0];
-                }
 
-                /*
-                char c = 'W';
-                if (num < 15)
-                {
-                    c = 'R';
-                }
-                else if (num >= 30 && num < 45)
-                {
-                    c = 'r';
-                }
-                */
-
-                if (ChangeColorString || (ChangeDetailColor && !Options.UseTiles))
-                {
+                if (ChangeColorString
+                    || (ChangeDetailColor
+                        && !Options.UseTiles))
                     E.ColorString = ColorUtility.GetColorString(c);
-                }
+
                 if (ChangeDetailColor)
-                {
                     E.DetailColor = c.GetString();
-                }
             }
             return true;
         }
 
         public bool IsUnlightableBecauseOfSubmersion(Cell Cell = null)
-        {
-            if (!LiquidExtinguishes)
-            {
-                return false;
-            }
-            if (Cell == null)
-            {
-                Cell = ParentObject.CurrentCell;
-            }
-            return Cell?.HasWadingDepthLiquid() ?? false;
-        }
+            => LiquidExtinguishes
+            && (Cell ?? ParentObject.CurrentCell)?.HasWadingDepthLiquid() is true
+            ;
 
         public bool IsUnlightableBecauseOfLiquidCovering(LiquidCovered FX = null)
-        {
-            if (!LiquidExtinguishes)
-            {
-                return false;
-            }
-            if (FX == null)
-            {
-                FX = ParentObject.GetEffect<LiquidCovered>();
-            }
-            if (FX?.Liquid != null && FX.Liquid.GetLiquidCombustibility() < 30 && FX.Liquid.GetLiquidTemperature() < 100)
-            {
-                return true;
-            }
-            return false;
-        }
+            => LiquidExtinguishes
+            && (FX ?? ParentObject.GetEffect<LiquidCovered>())?.Liquid is LiquidVolume liquid
+            && liquid.GetLiquidCombustibility() < 30
+            && liquid.GetLiquidTemperature() < 100
+            ;
     }
 
 }
